@@ -1,0 +1,135 @@
+version: "2"
+overrides:
+  go:
+    overrides:
+      - db_type: uuid
+        go_type: github.com/google/uuid.UUID
+      - db_type: uuid
+        nullable: true
+        go_type:
+          import: github.com/google/uuid
+          type: UUID
+          pointer: true
+      - db_type: timestamptz
+        go_type: time.Time
+      - db_type: timestamptz
+        nullable: true
+        go_type:
+          type: time.Time
+          pointer: true
+      - db_type: date
+        go_type:
+          import: github.com/sourcei/ringi/backend/internal/platform/civil
+          type: Date
+      - db_type: date
+        nullable: true
+        go_type:
+          import: github.com/sourcei/ringi/backend/internal/platform/civil
+          type: Date
+          pointer: true
+      - db_type: text
+        nullable: true
+        go_type:
+          type: string
+          pointer: true
+sql:
+  - engine: postgresql
+    schema: migrations
+    queries: queries/tenant
+    gen:
+      go:
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        emit_empty_slices: true
+        package: store
+        out: internal/tenant/store
+  - engine: postgresql
+    schema: migrations
+    queries: queries/auth
+    gen:
+      go:
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        emit_empty_slices: true
+        package: store
+        out: internal/auth/store
+  - engine: postgresql
+    schema: migrations
+    queries: queries/audit
+    gen:
+      go:
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        emit_empty_slices: true
+        package: store
+        out: internal/audit/store
+  - engine: postgresql
+    schema: migrations
+    queries: queries/org
+    gen:
+      go:
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        emit_empty_slices: true
+        package: store
+        out: internal/org/store
+  - engine: postgresql
+    schema: migrations
+    queries: queries/employee
+    gen:
+      go:
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        emit_empty_slices: true
+        package: store
+        out: internal/employee/store
+  - engine: postgresql
+    schema: migrations
+    queries: queries/workflow
+    gen:
+      go:
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        emit_empty_slices: true
+        package: store
+        out: internal/workflow/store
+  - engine: postgresql
+    schema: migrations
+    queries: queries/notify
+    gen:
+      go:
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        emit_empty_slices: true
+        package: store
+        out: internal/notify/store
+  - engine: postgresql
+    schema: migrations
+    queries: queries/files
+    gen:
+      go:
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        emit_empty_slices: true
+        package: store
+        out: internal/files/store
+  - engine: postgresql
+    schema: migrations
+    queries: queries/leave
+    gen:
+      go:
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        emit_empty_slices: true
+        package: store
+        out: internal/leave/store
+  - engine: postgresql
+    schema: migrations
+    queries: queries/attendance
+    gen:
+      go:
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        emit_empty_slices: true
+        package: store
+        out: internal/attendance/store

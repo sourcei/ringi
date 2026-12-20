@@ -1,0 +1,48 @@
+# Production overlay: run published, signed images instead of building, and
+# drop the development-only services.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# Put a TLS-terminating reverse proxy in front of the web port, set
+# RINGI_PUBLIC_URL to its https:// address, and list it in
+# RINGI_TRUSTED_PROXIES.
+
+x-image: &api-image ghcr.io/${RINGI_IMAGE_OWNER:-sourcei}/ringi-api:${RINGI_VERSION:?set RINGI_VERSION, for example 1.0.0}
+
+services:
+  postgres:
+    restart: unless-stopped
+    ports: !reset []
+
+  redis:
+    restart: unless-stopped
+    ports: !reset []
+
+  migrate:
+    image: *api-image
+    build: !reset null
+
+  # The demo tenant and the mail catcher are for development only.
+  seed:
+    profiles: ["dev"]
+  mailpit:
+    profiles: ["dev"]
+
+  api:
+    image: *api-image
+    build: !reset null
+    restart: unless-stopped
+    # Metrics stay on the internal network; scrape them from there.
+    ports: !reset []
+
+  worker:
+    image: ghcr.io/${RINGI_IMAGE_OWNER:-sourcei}/ringi-worker:${RINGI_VERSION:?set RINGI_VERSION}
+    build: !reset null
+    restart: unless-stopped
+    depends_on: !override
+      migrate: { condition: service_completed_successfully }
+
+  web:
+    image: ghcr.io/${RINGI_IMAGE_OWNER:-sourcei}/ringi-web:${RINGI_VERSION:?set RINGI_VERSION}
+    build: !reset null
+    restart: unless-stopped

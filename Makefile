@@ -1,0 +1,138 @@
+# Ringi developer commands. Run `make help` for the list.
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+
+BACKEND  := backend
+FRONTEND := frontend
+GOTOOL   := cd $(BACKEND) && go tool -modfile=tools/go.mod
+COMPOSE  := docker compose -f deploy/docker-compose.yml --env-file deploy/.env
+
+# Default migration target: the dev stack's Postgres, as the schema owner.
+RINGI_MIGRATION_DATABASE_URL ?= postgres://ringi:ringi-owner-dev@localhost:5432/ringi?sslmode=disable
+export RINGI_MIGRATION_DATABASE_URL
+
+# OpenAPI breaking-change check compares against this git ref.
+OPENAPI_BASE ?= origin/main
+
+.PHONY: help
+help: ## List targets
+	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
+
+deploy/.env:
+	cp deploy/.env.example deploy/.env
+
+$(FRONTEND)/node_modules: $(FRONTEND)/pnpm-lock.yaml
+	cd $(FRONTEND) && pnpm install --frozen-lockfile
+	@touch $@
+
+# Single binary: version stamped into `ringi version`; override for releases.
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+WEB_EMBED := $(BACKEND)/internal/web/dist
+
+.PHONY: build
+build: $(FRONTEND)/node_modules ## Build bin/ringi: one binary with the API, the web app and the worker
+	cd $(FRONTEND) && pnpm --filter @ringi/web build
+	find $(WEB_EMBED) -mindepth 1 ! -name .keep -delete
+	cp -R $(FRONTEND)/apps/web/dist/. $(WEB_EMBED)/
+	cd $(BACKEND) && CGO_ENABLED=0 go build -trimpath \
+		-ldflags="-s -w -X github.com/sourcei/ringi/backend/internal/platform/buildinfo.Version=$(VERSION)" \
+		-o bin/ringi ./cmd/ringi
+	@echo "Built $(BACKEND)/bin/ringi ($(VERSION)). Run it with: $(BACKEND)/bin/ringi serve --port 8080"
+
+.PHONY: build-clean
+build-clean: ## Remove the single binary and the copied web build
+	rm -f $(BACKEND)/bin/ringi
+	find $(WEB_EMBED) -mindepth 1 ! -name .keep -delete
+
+.PHONY: dev
+dev: deploy/.env ## Start the full stack with Docker Compose and seed the demo tenant
+	$(COMPOSE) build
+	$(COMPOSE) up -d --wait postgres redis
+	$(COMPOSE) run --rm seed
+	$(COMPOSE) up -d --wait api worker web
+	@echo ""
+	@echo "  Ringi is running (host ports are set in deploy/.env):"
+	@echo "    Web      http://localhost:3000   organisation: demo, admin@demo.ringi.local / ringi-demo-password"
+	@echo "    API      http://localhost:8080/api/v1    Metrics http://localhost:9090/metrics"
+
+.PHONY: dev-down
+dev-down: ## Stop the stack (keeps data volumes)
+	$(COMPOSE) down
+
+.PHONY: dev-reset
+dev-reset: ## Stop the stack and delete all local data
+	$(COMPOSE) down -v
+
+.PHONY: gen
+gen: $(FRONTEND)/node_modules ## Run sqlc, oapi-codegen and regenerate the TypeScript API client
+	$(GOTOOL) sqlc generate
+	$(GOTOOL) oapi-codegen -config api/oapi-codegen.yaml api/openapi.yaml
+	cd $(FRONTEND) && pnpm gen
+
+.PHONY: migrate
+migrate: ## Apply migrations (RINGI_MIGRATION_DATABASE_URL, schema owner)
+	cd $(BACKEND) && go run ./cmd/api migrate up
+
+.PHONY: migrate-down
+migrate-down: ## Roll back the most recent migration
+	cd $(BACKEND) && go run ./cmd/api migrate down
+
+.PHONY: migrate-status
+migrate-status: ## Show migration status
+	cd $(BACKEND) && go run ./cmd/api migrate status
+
+.PHONY: test
+test: test-go test-web ## Go unit + integration tests (testcontainers) and frontend tests
+
+.PHONY: test-go
+test-go:
+	cd $(BACKEND) && go test -race -count=1 ./...
+
+.PHONY: test-web
+test-web: $(FRONTEND)/node_modules
+	cd $(FRONTEND) && pnpm test
+
+.PHONY: e2e
+e2e: $(FRONTEND)/node_modules ## Playwright end-to-end tests against the running stack (make dev)
+	cd $(FRONTEND) && pnpm e2e
+
+.PHONY: lint
+.PHONY: load
+load: ## k6 load test against RINGI_BASE_URL (default http://localhost:3000); targets are placeholders
+	@if command -v k6 >/dev/null; then \
+		k6 run -e RINGI_BASE_URL=$${RINGI_BASE_URL:-http://localhost:3000} deploy/load/ringi.js; \
+	else \
+		docker run --rm -i --network host -e RINGI_BASE_URL=$${RINGI_BASE_URL:-http://localhost:3000} \
+			-v $(CURDIR)/deploy/load:/scripts:ro grafana/k6:latest run /scripts/ringi.js; \
+	fi
+
+lint: lint-go lint-web lint-openapi check-gen ## golangci-lint, ESLint, TypeScript, OpenAPI breaking changes, generated code drift
+
+.PHONY: lint-go
+lint-go:
+	$(GOTOOL) golangci-lint run ./...
+
+.PHONY: lint-web
+lint-web: $(FRONTEND)/node_modules
+	cd $(FRONTEND) && pnpm lint && pnpm typecheck
+
+.PHONY: lint-openapi
+lint-openapi:
+	@if git rev-parse --verify --quiet $(OPENAPI_BASE) >/dev/null && git cat-file -e $(OPENAPI_BASE):backend/api/openapi.yaml 2>/dev/null; then \
+		mkdir -p $(BACKEND)/.cache && git show $(OPENAPI_BASE):backend/api/openapi.yaml > $(BACKEND)/.cache/openapi-base.yaml; \
+		$(GOTOOL) oasdiff breaking --fail-on ERR .cache/openapi-base.yaml api/openapi.yaml; \
+	else \
+		echo "lint-openapi: no $(OPENAPI_BASE):backend/api/openapi.yaml to compare against; skipping"; \
+	fi
+
+.PHONY: check-gen
+GENERATED = $(BACKEND)/internal/api $(BACKEND)/internal/*/store $(FRONTEND)/packages/api-client/src/schema.gen.ts
+GEN_SUM = find $(GENERATED) -type f -print0 | sort -z | xargs -0 sha256sum
+
+check-gen: ## Fail if generated code is out of date (regenerating would change it)
+	@before=$$($(GEN_SUM)); \
+	$(MAKE) --no-print-directory gen >/dev/null; \
+	after=$$($(GEN_SUM)); \
+	if [ "$$before" != "$$after" ]; then \
+		echo "Generated code was stale: 'make gen' changed it. Review and commit the result."; exit 1; \
+	fi

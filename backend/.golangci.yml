@@ -1,0 +1,44 @@
+version: "2"
+run:
+  timeout: 5m
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - errorlint
+    - gosec
+    - misspell
+    - noctx
+    - revive
+    - sqlclosecheck
+    - unconvert
+    - forbidigo
+  settings:
+    forbidigo:
+      forbid:
+        # Rule 6: business logic takes a clock.Clock.
+        - pattern: ^time\.Now$
+          msg: inject clock.Clock instead of calling time.Now in business logic
+    gosec:
+      excludes:
+        - G115 # integer conversions are bounded by config validation
+    revive:
+      rules:
+        - name: exported
+          disabled: true
+  exclusions:
+    generated: strict
+    rules:
+      # time.Now is allowed in infrastructure: clock, logging/metrics, ids, tests.
+      - path: (internal/platform/(clock|httpx|telemetry|idempotency)/|_test\.go|cmd/)
+        linters: [forbidigo]
+      - path: _test\.go
+        linters: [gosec, noctx, bodyclose]
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/sourcei/ringi

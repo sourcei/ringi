@@ -1,0 +1,445 @@
+@import "@fontsource-variable/anek-latin/wdth.css";
+
+/* Ringi design tokens.
+   The working day is the subject: ink carries text and actions, vermilion
+   marks "now" (the current-time line, today) and is never used for text,
+   green means in / approved, amber means waiting, plum marks holidays.
+   One family, Anek Latin, used at three widths: wide for display, normal
+   for reading, narrow for times and figures. */
+:root {
+  --hx-chalk: #eceef1;
+  --hx-surface: #ffffff;
+  --hx-surface-2: #f5f6f8;
+  --hx-ink: #151826;
+  --hx-moss: #5c6273;
+  --hx-line: #dadde4;
+  --hx-line-strong: #b9bdc8;
+
+  --hx-action: #151826;
+  --hx-action-hover: #2b3046;
+  --hx-on-action: #ffffff;
+
+  --hx-green: #0e7a56;
+  --hx-green-strong: #0a5e42;
+  --hx-on-green: #ffffff;
+  --hx-green-tint: #ddf1e8;
+  --hx-success-tint: #ddf1e8;
+
+  --hx-now: #ff4f1f;
+  --hx-marigold: var(--hx-now); /* legacy name: "now / today" marker */
+
+  --hx-amber: #9a5a00;
+  --hx-amber-tint: #fff0d6;
+  --hx-danger: #b42335;
+  --hx-danger-tint: #fbe9eb;
+  --hx-holiday: #6b3d7d;
+  --hx-holiday-tint: #f1e8f4;
+
+  /* The dark "day" panel: the ribbon and the sign-in clock live on it. */
+  --hx-night: #151826;
+  --hx-on-night: #eef0f6;
+  --hx-on-night-dim: #8b91a5;
+  --hx-night-line: #2c3145;
+
+  --hx-font: "Anek Latin Variable", system-ui, sans-serif;
+  --hx-wide: 125%;
+  --hx-narrow: 75%;
+  /* Major-third scale. */
+  --hx-text-xs: 0.8125rem;
+  --hx-text-sm: 1rem;
+  --hx-text-md: 1.25rem;
+  --hx-text-lg: 1.5625rem;
+  --hx-text-xl: 1.953rem;
+  --hx-text-2xl: 2.441rem;
+  --hx-text-display: clamp(2.25rem, 3.2vw + 1.2rem, 3.8rem);
+
+  --hx-radius-control: 12px;
+  --hx-radius-panel: 22px;
+  --hx-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --hx-chalk: #0e1016;
+    --hx-surface: #161922;
+    --hx-surface-2: #1b1f2a;
+    --hx-ink: #e9ebf1;
+    --hx-moss: #9097a8;
+    --hx-line: #272b37;
+    --hx-line-strong: #3a3f4f;
+    --hx-action: #e9ebf1;
+    --hx-action-hover: #ffffff;
+    --hx-on-action: #0e1016;
+    --hx-green: #3cc48e;
+    --hx-green-strong: #6fd8ae;
+    --hx-on-green: #06140e;
+    --hx-green-tint: #10291f;
+    --hx-success-tint: #10291f;
+    --hx-now: #ff6a3d;
+    --hx-amber: #f2b35a;
+    --hx-amber-tint: #2b2111;
+    --hx-danger: #ff7a86;
+    --hx-danger-tint: #2b1418;
+    --hx-holiday: #d9b8e6;
+    --hx-holiday-tint: #2b2031;
+    --hx-night: #1b1f2d;
+    --hx-night-line: #30364b;
+    color-scheme: dark;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--hx-chalk);
+  color: var(--hx-ink);
+  font-family: var(--hx-font);
+  font-size: var(--hx-text-sm);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.12;
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--hx-line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color 120ms ease;
+}
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+:focus-visible {
+  outline: 2px solid var(--hx-ink);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--hx-ink);
+  color: var(--hx-chalk);
+}
+
+/* Button ------------------------------------------------------------------ */
+.hx-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  border-radius: var(--hx-radius-control);
+  padding: 0.65rem 1.15rem;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    transform 140ms var(--hx-ease);
+}
+.hx-button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.hx-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.hx-button--primary {
+  background: var(--hx-action);
+  color: var(--hx-on-action);
+}
+.hx-button--primary:hover:not(:disabled) {
+  background: var(--hx-action-hover);
+}
+.hx-button--secondary {
+  background: var(--hx-surface);
+  color: var(--hx-ink);
+  border-color: var(--hx-line);
+}
+.hx-button--secondary:hover:not(:disabled) {
+  border-color: var(--hx-ink);
+}
+.hx-button--ghost {
+  background: transparent;
+  color: var(--hx-moss);
+  padding-inline: 0.5rem;
+}
+.hx-button--ghost:hover:not(:disabled) {
+  color: var(--hx-ink);
+  background: var(--hx-surface-2);
+}
+.hx-button[aria-busy="true"] {
+  cursor: progress;
+}
+
+/* Text field -------------------------------------------------------------- */
+.hx-field {
+  display: grid;
+  gap: 0.4rem;
+  margin-bottom: 1.15rem;
+}
+.hx-field__label {
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+.hx-field__input {
+  font: inherit;
+  min-height: 2.875rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--hx-radius-control);
+  border: 1px solid var(--hx-line);
+  background: var(--hx-surface);
+  color: var(--hx-ink);
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+.hx-field__input:hover {
+  border-color: var(--hx-line-strong);
+}
+.hx-field__input:focus-visible {
+  outline: none;
+  border-color: var(--hx-ink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--hx-ink) 14%, transparent);
+}
+.hx-field__input[readonly] {
+  background: var(--hx-surface-2);
+  color: var(--hx-moss);
+}
+.hx-field__input[aria-invalid="true"] {
+  border-color: var(--hx-danger);
+}
+.hx-field__error,
+.hx-field__hint {
+  font-size: var(--hx-text-xs);
+  margin: 0;
+  max-width: 40em;
+}
+.hx-field__error {
+  color: var(--hx-danger);
+  font-weight: 500;
+}
+.hx-field__hint {
+  color: var(--hx-moss);
+}
+
+/* Alert ------------------------------------------------------------------- */
+.hx-alert {
+  padding: 0.8rem 1rem;
+  margin-bottom: 1.25rem;
+  border-radius: var(--hx-radius-control);
+  border: 1px solid transparent;
+  max-width: 44rem;
+}
+.hx-alert--error {
+  background: var(--hx-danger-tint);
+  color: var(--hx-danger);
+  border-color: color-mix(in srgb, var(--hx-danger) 30%, transparent);
+}
+.hx-alert--info {
+  background: var(--hx-surface);
+  border-color: var(--hx-line);
+}
+.hx-alert--success {
+  background: var(--hx-success-tint);
+  color: var(--hx-green-strong);
+  border-color: color-mix(in srgb, var(--hx-green) 30%, transparent);
+}
+
+/* Panel ------------------------------------------------------------------- */
+.hx-card {
+  background: var(--hx-surface);
+  border-radius: var(--hx-radius-panel);
+  padding: 1.5rem;
+}
+
+/* Week strip -------------------------------------------------------------- */
+.hx-week {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+.hx-week__day {
+  position: relative;
+  padding: 0.6rem 0.5rem 0.55rem;
+  display: grid;
+  gap: 0.1rem;
+  border-radius: var(--hx-radius-control);
+}
+.hx-week__name {
+  font-size: var(--hx-text-xs);
+  color: var(--hx-moss);
+}
+.hx-week__num {
+  font-size: var(--hx-text-xl);
+  font-stretch: var(--hx-narrow);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.hx-week__day--rest .hx-week__num {
+  color: var(--hx-moss);
+  font-weight: 300;
+}
+.hx-week__day--today {
+  background: var(--hx-surface);
+}
+.hx-week__day--today::before {
+  content: "";
+  position: absolute;
+  top: 0.75rem;
+  right: 0.6rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--hx-now);
+  animation: hx-pop 420ms 160ms var(--hx-ease) both;
+}
+@keyframes hx-pop {
+  from {
+    transform: scale(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.hx-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Select, textarea, checkbox ---------------------------------------------------- */
+.hx-field__select {
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--hx-moss) 50%),
+    linear-gradient(135deg, var(--hx-moss) 50%, transparent 50%);
+  background-position:
+    calc(100% - 1.15rem) 55%,
+    calc(100% - 0.8rem) 55%;
+  background-size: 0.35rem 0.35rem;
+  background-repeat: no-repeat;
+}
+.hx-field__area {
+  min-height: 8rem;
+  resize: vertical;
+  font-family: inherit;
+}
+.hx-check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+  cursor: pointer;
+}
+.hx-check__box {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--hx-ink);
+}
+
+/* Tag ------------------------------------------------------------------------ */
+.hx-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: var(--hx-text-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 0.12rem 0.6rem;
+  border-radius: 999px;
+  background: var(--hx-surface-2);
+  color: var(--hx-moss);
+  white-space: nowrap;
+  vertical-align: 0.1em;
+}
+.hx-tag::before {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.85;
+}
+.hx-tag--positive {
+  color: var(--hx-green-strong);
+  background: var(--hx-green-tint);
+}
+.hx-tag--warning {
+  color: var(--hx-amber);
+  background: var(--hx-amber-tint);
+}
+.hx-tag--negative {
+  color: var(--hx-danger);
+  background: var(--hx-danger-tint);
+}
+
+/* Table ---------------------------------------------------------------------- */
+.hx-table-wrap {
+  overflow-x: auto;
+  margin: 0 0 1.5rem;
+  background: var(--hx-surface);
+  border-radius: var(--hx-radius-panel);
+  padding: 0.5rem 1.25rem;
+}
+.hx-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.hx-table th {
+  text-align: left;
+  font-size: var(--hx-text-xs);
+  font-weight: 600;
+  color: var(--hx-moss);
+  padding: 0.75rem 0.75rem 0.6rem 0;
+  border-bottom: 1px solid var(--hx-line);
+  white-space: nowrap;
+}
+.hx-table td {
+  padding: 0.85rem 0.75rem 0.85rem 0;
+  border-bottom: 1px solid var(--hx-line);
+  vertical-align: middle;
+}
+.hx-table tbody tr {
+  transition: background-color 120ms ease;
+}
+.hx-table tr:last-child td {
+  border-bottom: none;
+}
+.hx-table__num {
+  text-align: right;
+}

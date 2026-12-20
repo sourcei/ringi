@@ -1,0 +1,42 @@
+{
+  "request_types": {
+    "profile_change": "profile change",
+    "leave": "leave request",
+    "leave_cancellation": "leave cancellation",
+    "attendance_regularization": "attendance correction"
+  },
+  "kinds": {
+    "approval.task_assigned": {
+      "subject": "{{.employee_name}}'s {{.request_type_label}} needs your approval",
+      "body": "{{.employee_name}} submitted a {{.request_type_label}}. Review it in your Ringi inbox:\n\n{{.url}}"
+    },
+    "approval.approved": {
+      "subject": "Your {{.request_type_label}} was approved",
+      "body": "Your {{.request_type_label}} was approved.\n\n{{.url}}"
+    },
+    "approval.rejected": {
+      "subject": "Your {{.request_type_label}} was rejected",
+      "body": "Your {{.request_type_label}} was rejected.\n\nReason: {{.comment}}\n\n{{.url}}"
+    },
+    "approval.escalated": {
+      "subject": "Escalated: {{.employee_name}}'s {{.request_type_label}}",
+      "body": "A {{.request_type_label}} from {{.employee_name}} waited too long for a decision and was escalated to you:\n\n{{.url}}"
+    },
+    "approval.delegated": {
+      "subject": "{{.employee_name}}'s {{.request_type_label}} was handed to you",
+      "body": "A {{.request_type_label}} from {{.employee_name}} was handed to you for a decision:\n\n{{.url}}"
+    },
+    "leave.cancelled": {
+      "subject": "{{.employee_name}} cancelled approved leave",
+      "body": "{{.employee_name}} cancelled their approved leave from {{.start_date}} to {{.end_date}}.\n\n{{.url}}"
+    },
+    "auth.invite": {
+      "subject": "You're invited to {{.organisation}} on Ringi",
+      "body": "Hello {{.name}},\n\n{{.organisation}} has invited you to Ringi, where you can ask for leave, check in and keep your details up to date.\n\nSet your password to get started (the link works once, for 7 days):\n\n{{.url}}"
+    },
+    "auth.password_reset": {
+      "subject": "Reset your Ringi password",
+      "body": "Hello {{.name}},\n\nSomeone asked to reset the password for your {{.organisation}} account. To choose a new one, open this link within an hour:\n\n{{.url}}\n\nIf you didn't ask for this, ignore this email; your password stays the same."
+    }
+  }
+}

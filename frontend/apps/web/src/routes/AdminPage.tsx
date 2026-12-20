@@ -1,0 +1,228 @@
+import { Button } from "@ringi/ui";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+
+import { api } from "../api/client";
+import { useAuth } from "../auth/AuthProvider";
+import { idempotencyKey, unwrap, useOrgLists } from "../api/query";
+import { OrgList } from "./admin/OrgList";
+import { SetupGuide } from "./admin/SetupGuide";
+
+const opt = (v: string) => (v === "" ? undefined : v);
+const num = (v: string) => (v === "" ? undefined : Number(v));
+const header = () => ({ "Idempotency-Key": idempotencyKey() });
+
+export function AdminPage() {
+  const { t } = useTranslation();
+  const org = useOrgLists();
+  const companyOptions = org.companies.map((c) => ({ value: c.id, label: c.name }));
+  const calendarOptions = org.calendars.map((c) => ({ value: c.id, label: c.name }));
+  const companyName = (id: string) => org.companies.find((c) => c.id === id)?.name ?? "";
+  const firstCompany = org.companies[0]?.id ?? "";
+
+  return (
+    <div className="admin">
+      <header className="page-head">
+        <div>
+          <h1 className="page-title">{t("admin.title")}</h1>
+          <p className="lede">{t("admin.lede")}</p>
+        </div>
+        <nav aria-label={t("admin.sectionsLabel")} className="page-head__actions">
+          <Link className="hx-button hx-button--secondary" to="/admin/shifts">
+            {t("admin.shiftsLink")}
+          </Link>
+          <Link className="hx-button hx-button--secondary" to="/admin/leave">
+            {t("admin.leaveLink")}
+          </Link>
+          <Link className="hx-button hx-button--secondary" to="/admin/workflows">
+            {t("admin.workflowsLink")}
+          </Link>
+          <Link className="hx-button hx-button--secondary" to="/admin/requests">
+            {t("nav.requests")}
+          </Link>
+        </nav>
+      </header>
+
+      <SetupGuide />
+      <SignInLink />
+
+      <OrgList
+        title={t("org.companies")}
+        titleId="companies"
+        queryKey="companies"
+        items={org.companies}
+        empty={t("org.companiesEmpty")}
+        addLabel={t("org.addCompany")}
+        columns={[
+          { header: t("org.country"), cell: (c) => c.country_code },
+          { header: t("org.currency"), cell: (c) => c.currency_code },
+        ]}
+        fields={[
+          { name: "name", label: t("org.name"), required: true },
+          { name: "legal_name", label: t("org.legalName") },
+          { name: "country_code", label: t("org.country"), hint: t("org.countryHint"), required: true },
+          { name: "currency_code", label: t("org.currency"), hint: t("org.currencyHint"), required: true },
+        ]}
+        toForm={(c) => ({ name: c?.name ?? "", legal_name: c?.legal_name ?? "", country_code: c?.country_code ?? "", currency_code: c?.currency_code ?? "" })}
+        create={(f) =>
+          unwrap(api.POST("/companies", { params: { header: header() }, body: { name: f.name, legal_name: opt(f.legal_name), country_code: f.country_code.toUpperCase(), currency_code: f.currency_code.toUpperCase() } }))
+        }
+        update={(id, f) =>
+          unwrap(api.PUT("/companies/{id}", { params: { path: { id } }, body: { name: f.name, legal_name: opt(f.legal_name), country_code: f.country_code.toUpperCase(), currency_code: f.currency_code.toUpperCase() } }))
+        }
+        archive={(id) => unwrap(api.DELETE("/companies/{id}", { params: { path: { id } } }))}
+      />
+
+      <OrgList
+        title={t("org.branches")}
+        titleId="branches"
+        queryKey="branches"
+        items={org.branches}
+        empty={t("org.branchesEmpty")}
+        addLabel={t("org.addBranch")}
+        columns={[
+          { header: t("org.company"), cell: (b) => companyName(b.company_id) },
+          { header: t("org.timeZone"), cell: (b) => b.time_zone },
+          { header: t("org.region"), cell: (b) => b.region ?? "" },
+          { header: t("org.geofence"), cell: (b) => (b.geofence_radius_m ? t("org.metres", { count: b.geofence_radius_m }) : "") },
+        ]}
+        fields={[
+          { name: "name", label: t("org.name"), required: true },
+          { name: "company_id", label: t("org.company"), type: "select", options: companyOptions },
+          { name: "time_zone", label: t("org.timeZone"), hint: t("org.timeZoneHint"), required: true },
+          { name: "holiday_calendar_id", label: t("org.holidayCalendar"), type: "select", options: calendarOptions, placeholder: t("common.none") },
+          { name: "region", label: t("org.region"), hint: t("org.regionHint") },
+          { name: "address", label: t("org.address") },
+          { name: "latitude", label: t("org.latitude"), type: "number" },
+          { name: "longitude", label: t("org.longitude"), type: "number" },
+          { name: "geofence_radius_m", label: t("org.geofenceRadius"), type: "number", hint: t("org.geofenceHint") },
+        ]}
+        toForm={(b): BranchForm => ({
+          name: b?.name ?? "",
+          company_id: b?.company_id ?? firstCompany,
+          time_zone: b?.time_zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+          holiday_calendar_id: b?.holiday_calendar_id ?? "",
+          region: b?.region ?? "",
+          address: b?.address ?? "",
+          latitude: b?.latitude?.toString() ?? "",
+          longitude: b?.longitude?.toString() ?? "",
+          geofence_radius_m: b?.geofence_radius_m?.toString() ?? "",
+        })}
+        create={(f) => unwrap(api.POST("/branches", { params: { header: header() }, body: branchBody(f) }))}
+        update={(id, f) => unwrap(api.PUT("/branches/{id}", { params: { path: { id } }, body: branchBody(f) }))}
+        archive={(id) => unwrap(api.DELETE("/branches/{id}", { params: { path: { id } } }))}
+      />
+
+      <OrgList
+        title={t("org.departments")}
+        titleId="departments"
+        queryKey="departments"
+        items={org.departments}
+        empty={t("org.departmentsEmpty")}
+        addLabel={t("org.addDepartment")}
+        columns={[
+          { header: t("org.company"), cell: (d) => companyName(d.company_id) },
+          { header: t("org.parent"), cell: (d) => org.departments.find((p) => p.id === d.parent_id)?.name ?? "" },
+        ]}
+        fields={[
+          { name: "name", label: t("org.name"), required: true },
+          { name: "company_id", label: t("org.company"), type: "select", options: companyOptions },
+          { name: "parent_id", label: t("org.parent"), type: "select", placeholder: t("common.none"), options: org.departments.map((d) => ({ value: d.id, label: d.name })) },
+        ]}
+        toForm={(d) => ({ name: d?.name ?? "", company_id: d?.company_id ?? firstCompany, parent_id: d?.parent_id ?? "" })}
+        create={(f) => unwrap(api.POST("/departments", { params: { header: header() }, body: { name: f.name, company_id: f.company_id, parent_id: opt(f.parent_id) } }))}
+        update={(id, f) => unwrap(api.PUT("/departments/{id}", { params: { path: { id } }, body: { name: f.name, company_id: f.company_id, parent_id: opt(f.parent_id) } }))}
+        archive={(id) => unwrap(api.DELETE("/departments/{id}", { params: { path: { id } } }))}
+      />
+
+      <OrgList
+        title={t("org.designations")}
+        titleId="designations"
+        queryKey="designations"
+        items={org.designations}
+        empty={t("org.designationsEmpty")}
+        addLabel={t("org.addDesignation")}
+        columns={[{ header: t("org.grade"), cell: (d) => d.grade ?? "" }]}
+        fields={[
+          { name: "name", label: t("org.name"), required: true },
+          { name: "grade", label: t("org.grade") },
+        ]}
+        toForm={(d) => ({ name: d?.name ?? "", grade: d?.grade ?? "" })}
+        create={(f) => unwrap(api.POST("/designations", { params: { header: header() }, body: { name: f.name, grade: opt(f.grade) } }))}
+        update={(id, f) => unwrap(api.PUT("/designations/{id}", { params: { path: { id } }, body: { name: f.name, grade: opt(f.grade) } }))}
+        archive={(id) => unwrap(api.DELETE("/designations/{id}", { params: { path: { id } } }))}
+      />
+
+      <OrgList
+        title={t("org.calendars")}
+        titleId="calendars"
+        queryKey="holiday-calendars"
+        items={org.calendars}
+        empty={t("org.calendarsEmpty")}
+        addLabel={t("org.addCalendar")}
+        columns={[
+          { header: t("org.country"), cell: (c) => c.country_code ?? "" },
+          { header: t("org.holidays"), cell: (c) => <Link to={`/admin/calendars/${c.id}`}>{t("org.manageHolidays")}</Link> },
+        ]}
+        fields={[
+          { name: "name", label: t("org.name"), required: true },
+          { name: "country_code", label: t("org.country"), hint: t("org.countryHint") },
+        ]}
+        toForm={(c) => ({ name: c?.name ?? "", country_code: c?.country_code ?? "" })}
+        create={(f) => unwrap(api.POST("/holiday-calendars", { params: { header: header() }, body: { name: f.name, country_code: opt(f.country_code.toUpperCase()) } }))}
+        update={(id, f) => unwrap(api.PUT("/holiday-calendars/{id}", { params: { path: { id } }, body: { name: f.name, country_code: opt(f.country_code.toUpperCase()) } }))}
+        archive={(id) => unwrap(api.DELETE("/holiday-calendars/{id}", { params: { path: { id } } }))}
+      />
+    </div>
+  );
+}
+
+interface BranchForm extends Record<string, string> {
+  name: string;
+  company_id: string;
+  time_zone: string;
+  holiday_calendar_id: string;
+  region: string;
+  address: string;
+  latitude: string;
+  longitude: string;
+  geofence_radius_m: string;
+}
+
+function branchBody(f: BranchForm) {
+  return {
+    name: f.name,
+    company_id: f.company_id,
+    time_zone: f.time_zone,
+    holiday_calendar_id: opt(f.holiday_calendar_id),
+    region: opt(f.region),
+    address: opt(f.address),
+    latitude: num(f.latitude),
+    longitude: num(f.longitude),
+    geofence_radius_m: num(f.geofence_radius_m),
+  };
+}
+
+/** The organisation's own sign-in address, for HR to share with everyone. */
+function SignInLink() {
+  const { t } = useTranslation();
+  const { session } = useAuth();
+  const [copied, setCopied] = useState(false);
+  if (!session) return null;
+  const link = `${window.location.origin}/login/${session.tenant.slug}`;
+  return (
+    <section aria-labelledby="signin-link" className="panel">
+      <h2 id="signin-link" className="section-title">
+        {t("admin.signInLinkTitle")}
+      </h2>
+      <p className="muted">{t("admin.signInLinkHelp")}</p>
+      <p>
+        <code className="invite-link">{link}</code>
+      </p>
+      <Button variant="secondary" onClick={() => void navigator.clipboard?.writeText(link).then(() => setCopied(true))}>
+        {copied ? t("organisations.copied") : t("organisations.copy")}
+      </Button>
+    </section>
+  );
+}

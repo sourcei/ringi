@@ -1,0 +1,50 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.local
+.claude/settings.local.json
+
+# Go build output and caches
+backend/bin/
+backend/.cache/
+*.test
+*.out
+coverage/
+coverage.*
+
+# Web build embedded into the single binary by `make build`
+backend/internal/web/dist/*
+!backend/internal/web/dist/.keep
+
+# Frontend dependencies, builds and test output
+node_modules/
+frontend/**/dist/
+frontend/**/.vite/
+frontend/**/playwright-report/
+frontend/**/test-results/
+frontend/**/blob-report/
+*.tsbuildinfo
+
+# Local file storage when running outside Docker (RINGI_STORAGE_DIR)
+/data/
+backend/data/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Documentation drafts kept out of the repository
+docs/
+
+# Editors and operating systems
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Local project instructions for Claude Code (they point at the local docs/)
+CLAUDE.md

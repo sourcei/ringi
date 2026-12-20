@@ -1,0 +1,112 @@
+# Local development stack: `make dev`.
+name: ringi
+
+x-backend-env: &backend-env
+  RINGI_ENV: ${RINGI_ENV:-development}
+  RINGI_LOG_LEVEL: ${RINGI_LOG_LEVEL:-info}
+  RINGI_LOG_FORMAT: ${RINGI_LOG_FORMAT:-text}
+  RINGI_DATABASE_URL: postgres://ringi_app:${RINGI_APP_DB_PASSWORD}@postgres:5432/ringi?sslmode=disable
+  RINGI_MIGRATION_DATABASE_URL: postgres://ringi:${POSTGRES_PASSWORD}@postgres:5432/ringi?sslmode=disable
+  RINGI_REDIS_ADDR: redis:6379
+  RINGI_JWT_SECRET: ${RINGI_JWT_SECRET}
+  RINGI_MASTER_KEY: ${RINGI_MASTER_KEY}
+  RINGI_MASTER_KEY_PREVIOUS: ${RINGI_MASTER_KEY_PREVIOUS:-}
+  RINGI_DEFAULT_TENANT: ${RINGI_DEFAULT_TENANT:-}
+  RINGI_BASE_DOMAIN: ${RINGI_BASE_DOMAIN:-}
+  RINGI_DEMO_PASSWORD: ${RINGI_DEMO_PASSWORD:-ringi-demo-password}
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+  RINGI_PUBLIC_URL: ${RINGI_PUBLIC_URL:-http://localhost:3000}
+  RINGI_SMTP_ADDR: ${RINGI_SMTP_ADDR:-mailpit:1025}
+  RINGI_SMTP_FROM: ${RINGI_SMTP_FROM:-Ringi <no-reply@ringi.local>}
+  RINGI_SMTP_USERNAME: ${RINGI_SMTP_USERNAME:-}
+  RINGI_SMTP_PASSWORD: ${RINGI_SMTP_PASSWORD:-}
+  RINGI_RATE_LIMIT: ${RINGI_RATE_LIMIT:-true}
+  RINGI_RATE_LIMIT_LOGINS_PER_MINUTE: ${RINGI_RATE_LIMIT_LOGINS_PER_MINUTE:-60}
+  RINGI_RATE_LIMIT_SIGNUPS_PER_HOUR: ${RINGI_RATE_LIMIT_SIGNUPS_PER_HOUR:-10}
+  # The web container's proxy forwards client addresses from the Compose network.
+  RINGI_TRUSTED_PROXIES: ${RINGI_TRUSTED_PROXIES:-172.16.0.0/12,10.0.0.0/8,192.168.0.0/16}
+  RINGI_VAPID_PUBLIC_KEY: ${RINGI_VAPID_PUBLIC_KEY:-}
+  RINGI_VAPID_PRIVATE_KEY: ${RINGI_VAPID_PRIVATE_KEY:-}
+  RINGI_VAPID_SUBJECT: ${RINGI_VAPID_SUBJECT:-}
+  RINGI_STORAGE_DRIVER: ${RINGI_STORAGE_DRIVER:-local}
+  RINGI_STORAGE_DIR: /data/files
+  RINGI_S3_ENDPOINT: ${RINGI_S3_ENDPOINT:-}
+  RINGI_S3_BUCKET: ${RINGI_S3_BUCKET:-}
+  RINGI_S3_REGION: ${RINGI_S3_REGION:-}
+  RINGI_S3_ACCESS_KEY: ${RINGI_S3_ACCESS_KEY:-}
+  RINGI_S3_SECRET_KEY: ${RINGI_S3_SECRET_KEY:-}
+  RINGI_S3_USE_SSL: ${RINGI_S3_USE_SSL:-true}
+  RINGI_MAX_UPLOAD_MB: ${RINGI_MAX_UPLOAD_MB:-10}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ringi
+      POSTGRES_USER: ringi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      RINGI_APP_DB_PASSWORD: ${RINGI_APP_DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    ports: ["127.0.0.1:${RINGI_POSTGRES_PORT:-5432}:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ringi -d ringi"]
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:${RINGI_REDIS_PORT:-6379}:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+
+  migrate:
+    build: { context: ../backend, target: api }
+    command: ["migrate", "up"]
+    environment: *backend-env
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  seed:
+    build: { context: ../backend, target: api }
+    command: ["seed"]
+    environment: *backend-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  api:
+    build: { context: ../backend, target: api }
+    environment: *backend-env
+    ports: ["127.0.0.1:${RINGI_API_PORT:-8080}:8080", "127.0.0.1:${RINGI_METRICS_PORT:-9090}:9090"]
+    volumes: [files:/data/files]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  worker:
+    build: { context: ../backend, target: worker }
+    environment: *backend-env
+    volumes: [files:/data/files]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      mailpit: { condition: service_started }
+
+  # Development mail catcher: every email the worker sends lands here.
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:${RINGI_MAILPIT_PORT:-8025}:8025"]
+
+  web:
+    build: { context: ../frontend }
+    environment:
+      RINGI_WEB_TRUSTED_PROXIES: ${RINGI_WEB_TRUSTED_PROXIES:-private_ranges}
+    ports: ["127.0.0.1:${RINGI_WEB_PORT:-3000}:3000"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  files:

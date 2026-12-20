@@ -1,0 +1,4065 @@
+openapi: 3.1.0
+info:
+  title: Ringi API
+  version: 0.1.0
+  description: |
+    Ringi HR system API. All endpoints are served under `/api/v1`.
+
+    Conventions:
+    - Errors are RFC 9457 `application/problem+json`.
+    - POST endpoints that create resources honour the `Idempotency-Key` header.
+      Operations marked `x-idempotency-exempt: true` (credential exchanges such as
+      `/auth/login`) are exempt so that tokens are never stored in the idempotency cache.
+    - Every operation requires a bearer token unless it declares `security: []`.
+    - List endpoints use cursor pagination (`cursor`, `limit` query parameters).
+servers:
+  - url: /api/v1
+
+tags:
+  - name: platform
+    description: Server-wide administration (platform admins)
+  - name: auth
+    description: Tenant registration, login and sessions
+  - name: org
+    description: Companies, branches, departments, designations and holiday calendars
+  - name: employees
+    description: Employees, self-service profile and sensitive data
+  - name: approvals
+    description: Approval workflows, inbox and decisions
+  - name: notifications
+    description: In-app notifications and email preferences
+  - name: leave
+    description: Leave types, policies, balances, requests and the team calendar
+  - name: attendance
+    description: Shifts, rosters, check-ins, attendance days and corrections
+  - name: reports
+    description: Leave and attendance reports as JSON or CSV
+
+paths:
+  /auth/register:
+    post:
+      tags: [auth]
+      operationId: registerTenant
+      summary: Register a new tenant and its first tenant admin
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterTenantRequest'
+      responses:
+        '201':
+          description: Tenant and admin user created. Log in to obtain tokens.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterTenantResponse'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /auth/organisation-invites/lookup:
+    post:
+      tags: [auth]
+      operationId: lookupOrganisationInvite
+      x-idempotency-exempt: true
+      summary: Check an organisation invitation before signing up
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenInput'
+      responses:
+        '200':
+          description: The invitation is valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganisationInviteInfo'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /auth/organisation:
+    get:
+      tags: [auth]
+      operationId: getSignInOrganisation
+      summary: Which organisation a sign-in page is for
+      description: |
+        With `slug`, that organisation. Without it, the organisation implied by
+        the address (a subdomain of the base domain) or the server's default
+        organisation. 404 when there is none, so the page asks for it.
+      security: []
+      parameters:
+        - name: slug
+          in: query
+          schema: {type: string, maxLength: 63}
+      responses:
+        '200':
+          description: The organisation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignInOrganisation'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /auth/password-reset:
+    post:
+      tags: [auth]
+      operationId: requestPasswordReset
+      x-idempotency-exempt: true
+      summary: Email a password reset link
+      description: |
+        Always answers 202, whether or not the account exists, so the answer
+        doesn't reveal who has an account. The link is valid for one hour.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequest'
+      responses:
+        '202':
+          description: If the account exists, a link is on its way
+        '400':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /auth/links/lookup:
+    post:
+      tags: [auth]
+      operationId: lookupAuthLink
+      x-idempotency-exempt: true
+      summary: Check an invitation or password reset link
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenInput'
+      responses:
+        '200':
+          description: The link is valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthLinkInfo'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /auth/links/set-password:
+    post:
+      tags: [auth]
+      operationId: setPasswordWithLink
+      x-idempotency-exempt: true
+      summary: Set a password from an invitation or reset link
+      description: |
+        Uses the link up. A reset also signs the person out everywhere.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetPasswordInput'
+      responses:
+        '204':
+          description: Password set; sign in with it
+        '404':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      x-idempotency-exempt: true
+      summary: Log in with email and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Logged in
+          headers:
+            Set-Cookie:
+              description: The refresh token as an HttpOnly cookie (ringi_refresh), for browsers
+              schema: {type: string}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refreshSession
+      x-idempotency-exempt: true
+      summary: Exchange a refresh token for a new token pair (rotating)
+      description: |
+        Refresh tokens are single use. Presenting a token that was already rotated
+        revokes the whole session family (reuse detection). Browsers send the
+        token in the ringi_refresh cookie; other clients send it in the body.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RefreshCookie'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: New token pair
+          headers:
+            Set-Cookie:
+              description: The refresh token as an HttpOnly cookie (ringi_refresh), for browsers
+              schema: {type: string}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      x-idempotency-exempt: true
+      summary: Revoke the session that owns the refresh token
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RefreshCookie'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '204':
+          description: Session revoked (also returned if it was already revoked)
+          headers:
+            Set-Cookie:
+              description: Clears the ringi_refresh cookie
+              schema: {type: string}
+        '400':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /auth/session:
+    get:
+      tags: [auth]
+      operationId: getSession
+      summary: Current user, tenant and roles
+      responses:
+        '200':
+          description: The authenticated principal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /companies:
+    get:
+      tags: [org]
+      operationId: listCompanies
+      summary: List company records
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/IncludeArchived'
+      responses:
+        '200':
+          description: A page of company records
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Company'
+                  next_cursor:
+                    type: string
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [org]
+      operationId: createCompany
+      summary: Create a company
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+        default:
+          $ref: '#/components/responses/Problem'
+  /companies/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [org]
+      operationId: getCompany
+      summary: Get a company
+      responses:
+        '200':
+          description: The company
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      tags: [org]
+      operationId: updateCompany
+      summary: Replace a company
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      tags: [org]
+      operationId: archiveCompany
+      summary: Archive a company (it stays referenced by existing records)
+      responses:
+        '204':
+          description: Archived
+        default:
+          $ref: '#/components/responses/Problem'
+  /branches:
+    get:
+      tags: [org]
+      operationId: listBranches
+      summary: List branch records
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/IncludeArchived'
+        - $ref: '#/components/parameters/CompanyFilter'
+      responses:
+        '200':
+          description: A page of branch records
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Branch'
+                  next_cursor:
+                    type: string
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [org]
+      operationId: createBranch
+      summary: Create a branch
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BranchInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Branch'
+        default:
+          $ref: '#/components/responses/Problem'
+  /branches/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [org]
+      operationId: getBranch
+      summary: Get a branch
+      responses:
+        '200':
+          description: The branch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Branch'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      tags: [org]
+      operationId: updateBranch
+      summary: Replace a branch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BranchInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Branch'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      tags: [org]
+      operationId: archiveBranch
+      summary: Archive a branch (it stays referenced by existing records)
+      responses:
+        '204':
+          description: Archived
+        default:
+          $ref: '#/components/responses/Problem'
+  /departments:
+    get:
+      tags: [org]
+      operationId: listDepartments
+      summary: List department records
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/IncludeArchived'
+        - $ref: '#/components/parameters/CompanyFilter'
+      responses:
+        '200':
+          description: A page of department records
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Department'
+                  next_cursor:
+                    type: string
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [org]
+      operationId: createDepartment
+      summary: Create a department
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepartmentInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Department'
+        default:
+          $ref: '#/components/responses/Problem'
+  /departments/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [org]
+      operationId: getDepartment
+      summary: Get a department
+      responses:
+        '200':
+          description: The department
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Department'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      tags: [org]
+      operationId: updateDepartment
+      summary: Replace a department
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepartmentInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Department'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      tags: [org]
+      operationId: archiveDepartment
+      summary: Archive a department (it stays referenced by existing records)
+      responses:
+        '204':
+          description: Archived
+        default:
+          $ref: '#/components/responses/Problem'
+  /designations:
+    get:
+      tags: [org]
+      operationId: listDesignations
+      summary: List designation records
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/IncludeArchived'
+      responses:
+        '200':
+          description: A page of designation records
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Designation'
+                  next_cursor:
+                    type: string
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [org]
+      operationId: createDesignation
+      summary: Create a designation
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DesignationInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Designation'
+        default:
+          $ref: '#/components/responses/Problem'
+  /designations/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [org]
+      operationId: getDesignation
+      summary: Get a designation
+      responses:
+        '200':
+          description: The designation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Designation'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      tags: [org]
+      operationId: updateDesignation
+      summary: Replace a designation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DesignationInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Designation'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      tags: [org]
+      operationId: archiveDesignation
+      summary: Archive a designation (it stays referenced by existing records)
+      responses:
+        '204':
+          description: Archived
+        default:
+          $ref: '#/components/responses/Problem'
+  /holiday-calendars:
+    get:
+      tags: [org]
+      operationId: listHolidayCalendars
+      summary: List holiday calendar records
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/IncludeArchived'
+      responses:
+        '200':
+          description: A page of holiday calendar records
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/HolidayCalendar'
+                  next_cursor:
+                    type: string
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [org]
+      operationId: createHolidayCalendar
+      summary: Create a holiday calendar
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HolidayCalendarInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HolidayCalendar'
+        default:
+          $ref: '#/components/responses/Problem'
+  /holiday-calendars/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [org]
+      operationId: getHolidayCalendar
+      summary: Get a holiday calendar
+      responses:
+        '200':
+          description: The holiday calendar
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HolidayCalendar'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      tags: [org]
+      operationId: updateHolidayCalendar
+      summary: Replace a holiday calendar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HolidayCalendarInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HolidayCalendar'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      tags: [org]
+      operationId: archiveHolidayCalendar
+      summary: Archive a holiday calendar (it stays referenced by existing records)
+      responses:
+        '204':
+          description: Archived
+        default:
+          $ref: '#/components/responses/Problem'
+  /holiday-calendars/{id}/holidays:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [org]
+      operationId: listHolidays
+      summary: List holidays in a calendar
+      parameters:
+        - name: year
+          in: query
+          schema:
+            type: integer
+            minimum: 1970
+            maximum: 2200
+      responses:
+        '200':
+          description: Holidays ordered by date
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Holiday'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [org]
+      operationId: createHoliday
+      summary: Add a holiday to a calendar
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HolidayInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Holiday'
+        default:
+          $ref: '#/components/responses/Problem'
+  /holiday-calendars/{id}/holidays/{holidayId}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: holidayId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      tags: [org]
+      operationId: updateHoliday
+      summary: Change a holiday
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HolidayInput'
+      responses:
+        '200':
+          description: The holiday
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Holiday'
+        '409':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      tags: [org]
+      operationId: deleteHoliday
+      summary: Remove a holiday
+      responses:
+        '204':
+          description: Removed
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /employees:
+    get:
+      tags: [employees]
+      operationId: listEmployees
+      summary: List employees visible to the caller
+      description: HR and tenant admins see everyone, managers see their reporting tree, employees see themselves.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - name: q
+          in: query
+          description: Search by name, employee code or work email
+          schema:
+            type: string
+            maxLength: 100
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, exited]
+        - $ref: '#/components/parameters/CompanyFilter'
+        - name: department_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: branch_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: manager_id
+          in: query
+          description: Direct reports of this employee
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: A page of employees ordered by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Employee'
+                  next_cursor:
+                    type: string
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [employees]
+      operationId: createEmployee
+      summary: Create an employee
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+        default:
+          $ref: '#/components/responses/Problem'
+  /employees/import:
+    post:
+      tags: [employees]
+      operationId: importEmployees
+      summary: Import employees from CSV
+      description: |
+        All-or-nothing: if any row is invalid nothing is created and the report
+        lists every problem. Use dry_run=true to validate only. Columns:
+        employee_code, first_name, last_name, work_email, date_of_joining
+        (YYYY-MM-DD), company, branch, department, designation, manager_code,
+        employment_type, phone, date_of_birth, gender. Company, branch,
+        department and designation are matched by name; manager_code may refer
+        to an existing employee or another row in the file.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - name: dry_run
+          in: query
+          schema:
+            type: boolean
+            default: false
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema:
+              type: string
+      responses:
+        '200':
+          description: Import report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportResult'
+        default:
+          $ref: '#/components/responses/Problem'
+  /employees/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [employees]
+      operationId: getEmployee
+      summary: Get an employee
+      responses:
+        '200':
+          description: The employee
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      tags: [employees]
+      operationId: updateEmployee
+      summary: Replace an employee's details
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+        default:
+          $ref: '#/components/responses/Problem'
+  /employees/{id}/invite:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [employees]
+      operationId: inviteEmployee
+      summary: Email an employee a link to set their password and sign in
+      description: |
+        Creates the employee's login (their work email) if they have none, and
+        emails a one-time link valid for 7 days. Sending again replaces the
+        earlier link. Refused once the person has set a password.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteInput'
+      responses:
+        '200':
+          description: Invitation sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+        '409':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /employees/{id}/account:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [employees]
+      operationId: createEmployeeAccount
+      summary: Give an employee a login with a password HR chooses
+      description: |
+        For people without email access. Prefer inviting (POST
+        /employees/{id}/invite), which lets the person choose their own password.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountInput'
+      responses:
+        '201':
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+        '409':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /employees/{id}/account/roles:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [employees]
+      operationId: setEmployeeRoles
+      summary: Replace the roles of an employee's login (tenant admins only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RolesInput'
+      responses:
+        '200':
+          description: Roles updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+        default:
+          $ref: '#/components/responses/Problem'
+  /employees/{id}/contacts:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [employees]
+      operationId: getEmployeeContacts
+      summary: Addresses and emergency contacts
+      responses:
+        '200':
+          description: Contacts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contacts'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      tags: [employees]
+      operationId: setEmployeeContacts
+      summary: Replace addresses and emergency contacts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Contacts'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contacts'
+        default:
+          $ref: '#/components/responses/Problem'
+  /employees/{id}/sensitive:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [employees]
+      operationId: getEmployeeSensitive
+      summary: Masked bank account and government ids
+      responses:
+        '200':
+          description: Masked values
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SensitiveInfo'
+        default:
+          $ref: '#/components/responses/Problem'
+  /employees/{id}/sensitive/reveal:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [employees]
+      operationId: revealEmployeeSensitive
+      summary: Decrypted bank account and government ids (HR only, audited)
+      x-idempotency-exempt: true
+      responses:
+        '200':
+          description: Decrypted values
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SensitiveReveal'
+        default:
+          $ref: '#/components/responses/Problem'
+  /employees/{id}/bank-account:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [employees]
+      operationId: setEmployeeBankAccount
+      summary: Set bank account details (HR)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BankAccountInput'
+      responses:
+        '200':
+          description: Updated (masked)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SensitiveInfo'
+        default:
+          $ref: '#/components/responses/Problem'
+  /employees/{id}/government-ids:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [employees]
+      operationId: setEmployeeGovernmentId
+      summary: Add or replace a government id (HR)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GovernmentIdInput'
+      responses:
+        '200':
+          description: Updated (masked)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SensitiveInfo'
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /me:
+    get:
+      tags: [employees]
+      operationId: getMyProfile
+      summary: The caller's own employee profile
+      responses:
+        '200':
+          description: Profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyProfile'
+        default:
+          $ref: '#/components/responses/Problem'
+    patch:
+      tags: [employees]
+      operationId: updateMyProfile
+      summary: Update personal contact details
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MyProfileUpdate'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyProfile'
+        default:
+          $ref: '#/components/responses/Problem'
+  /me/contacts:
+    put:
+      tags: [employees]
+      operationId: setMyContacts
+      summary: Replace my addresses and emergency contacts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Contacts'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contacts'
+        default:
+          $ref: '#/components/responses/Problem'
+  /me/profile-change-requests:
+    get:
+      tags: [employees]
+      operationId: listMyProfileChangeRequests
+      summary: My requests to change sensitive details
+      responses:
+        '200':
+          description: Requests, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ProfileChangeRequest'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [employees]
+      operationId: createProfileChangeRequest
+      summary: Ask HR to change my legal name, bank account or a government id
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileChangeRequestInput'
+      responses:
+        '201':
+          description: Request submitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileChangeRequest'
+        default:
+          $ref: '#/components/responses/Problem'
+  /me/profile-change-requests/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [employees]
+      operationId: cancelProfileChangeRequest
+      summary: Withdraw a pending request
+      x-idempotency-exempt: true
+      responses:
+        '200':
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileChangeRequest'
+        default:
+          $ref: '#/components/responses/Problem'
+  /profile-change-requests:
+    get:
+      tags: [employees]
+      operationId: listProfileChangeRequests
+      summary: Profile change requests (HR)
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, rejected, cancelled]
+      responses:
+        '200':
+          description: Requests, oldest pending first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ProfileChangeRequest'
+        default:
+          $ref: '#/components/responses/Problem'
+  /inbox:
+    get:
+      tags: [approvals]
+      operationId: listInbox
+      summary: Approval tasks waiting for the caller
+      responses:
+        '200':
+          description: Pending tasks, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/InboxTask'
+        default:
+          $ref: '#/components/responses/Problem'
+  /approval-tasks/{id}/approve:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [approvals]
+      operationId: approveTask
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      summary: Approve a task assigned to the caller
+      x-idempotency-exempt: true
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionInput'
+      responses:
+        '200':
+          description: The request after the decision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalInstance'
+        default:
+          $ref: '#/components/responses/Problem'
+  /approval-tasks/{id}/reject:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [approvals]
+      operationId: rejectTask
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      summary: Reject a task assigned to the caller (a reason is required)
+      x-idempotency-exempt: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectInput'
+      responses:
+        '200':
+          description: The request after the decision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalInstance'
+        default:
+          $ref: '#/components/responses/Problem'
+  /approval-tasks/{id}/delegate:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [approvals]
+      operationId: delegateTask
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      summary: Hand a task to someone else
+      x-idempotency-exempt: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DelegateInput'
+      responses:
+        '200':
+          description: The request after delegation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalInstance'
+        default:
+          $ref: '#/components/responses/Problem'
+  /approvals/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [approvals]
+      operationId: getApproval
+      summary: A request's approval timeline (requester, approvers and HR)
+      responses:
+        '200':
+          description: The request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalInstance'
+        default:
+          $ref: '#/components/responses/Problem'
+  /workflow-definitions:
+    get:
+      tags: [approvals]
+      operationId: listWorkflowDefinitions
+      summary: Approval workflows for every request type (defaults where not customised)
+      responses:
+        '200':
+          description: Workflows
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WorkflowDefinition'
+        default:
+          $ref: '#/components/responses/Problem'
+  /workflow-definitions/{requestType}:
+    parameters:
+      - name: requestType
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: '^[a-z][a-z_]{1,49}$'
+    put:
+      tags: [approvals]
+      operationId: setWorkflowDefinition
+      summary: Replace the approval steps for a request type (applies to new requests)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowDefinitionInput'
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowDefinition'
+        default:
+          $ref: '#/components/responses/Problem'
+  /notifications:
+    get:
+      tags: [notifications]
+      operationId: listNotifications
+      summary: The caller's in-app notifications, newest first
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - name: unread_only
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: A page of notifications
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, unread_count]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Notification'
+                  next_cursor:
+                    type: string
+                  unread_count:
+                    type: integer
+        default:
+          $ref: '#/components/responses/Problem'
+  /notifications/{id}/read:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [notifications]
+      operationId: markNotificationRead
+      summary: Mark one notification read
+      x-idempotency-exempt: true
+      responses:
+        '204':
+          description: Marked
+        default:
+          $ref: '#/components/responses/Problem'
+  /notifications/read-all:
+    post:
+      tags: [notifications]
+      operationId: markAllNotificationsRead
+      summary: Mark every notification read
+      x-idempotency-exempt: true
+      responses:
+        '204':
+          description: Marked
+        default:
+          $ref: '#/components/responses/Problem'
+  /me/notification-preferences:
+    get:
+      tags: [notifications]
+      operationId: getNotificationPreferences
+      summary: Which notifications the caller also receives by email
+      responses:
+        '200':
+          description: Preferences for every notification kind
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreferences'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      tags: [notifications]
+      operationId: setNotificationPreferences
+      summary: Replace email preferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationPreferences'
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreferences'
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /files:
+    post:
+      tags: [leave]
+      operationId: uploadFile
+      summary: Upload a file (for example a leave attachment)
+      description: >
+        Send the purpose part before the file part. PDF, JPEG, PNG and WebP
+        are accepted (detected from the content). Exempt from Idempotency-Key
+        replay: a repeated upload only creates another unattached file.
+      x-idempotency-exempt: true
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [purpose, file]
+              properties:
+                purpose: {type: string, enum: [leave_attachment]}
+                file: {type: string, format: binary}
+      responses:
+        '201':
+          description: Stored
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StoredFile'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /leave-types:
+    get:
+      tags: [leave]
+      operationId: listLeaveTypes
+      summary: List leave types
+      parameters:
+        - $ref: '#/components/parameters/IncludeArchived'
+      responses:
+        '200':
+          description: All leave types (a tenant has few)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/LeaveType'}
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [leave]
+      operationId: createLeaveType
+      summary: Create a leave type
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LeaveTypeInput'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LeaveType'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /leave-types/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [leave]
+      operationId: updateLeaveType
+      summary: Update a leave type
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LeaveTypeInput'}
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LeaveType'}
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      tags: [leave]
+      operationId: archiveLeaveType
+      summary: Archive a leave type (existing balances and requests are kept)
+      responses:
+        '204':
+          description: Archived
+        default:
+          $ref: '#/components/responses/Problem'
+  /leave-policies:
+    get:
+      tags: [leave]
+      operationId: listLeavePolicies
+      summary: List leave policies with their rules and assignments
+      parameters:
+        - $ref: '#/components/parameters/IncludeArchived'
+      responses:
+        '200':
+          description: All leave policies
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/LeavePolicy'}
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [leave]
+      operationId: createLeavePolicy
+      summary: Create a leave policy
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LeavePolicyInput'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LeavePolicy'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /leave-policies/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [leave]
+      operationId: getLeavePolicy
+      summary: Get a leave policy
+      responses:
+        '200':
+          description: The policy
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LeavePolicy'}
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      tags: [leave]
+      operationId: updateLeavePolicy
+      summary: Replace a policy's name, rules and assignments
+      description: >
+        Rules and assignments are effective-dated. Past entitlements already in
+        the ledger are never changed; edits affect accruals from now on.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LeavePolicyInput'}
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LeavePolicy'}
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      tags: [leave]
+      operationId: archiveLeavePolicy
+      summary: Archive a leave policy (stops future accruals)
+      responses:
+        '204':
+          description: Archived
+        default:
+          $ref: '#/components/responses/Problem'
+  /me/leave-balances:
+    get:
+      tags: [leave]
+      operationId: getMyLeaveBalances
+      summary: The caller's leave balances
+      parameters:
+        - $ref: '#/components/parameters/AsOf'
+      responses:
+        '200':
+          description: Balances per leave type
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LeaveBalances'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /employees/{id}/leave-balances:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [leave]
+      operationId: getEmployeeLeaveBalances
+      summary: An employee's leave balances (manager or HR)
+      parameters:
+        - $ref: '#/components/parameters/AsOf'
+      responses:
+        '200':
+          description: Balances per leave type
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LeaveBalances'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /employees/{id}/leave-ledger:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [leave]
+      operationId: listEmployeeLeaveLedger
+      summary: An employee's leave ledger, newest first (HR, or the employee via /me)
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - name: leave_type_id
+          in: query
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: A page of ledger entries
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LeaveLedgerPage'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /employees/{id}/leave-adjustments:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [leave]
+      operationId: adjustLeaveBalance
+      summary: Add a manual ledger adjustment (HR)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LeaveAdjustmentInput'}
+      responses:
+        '201':
+          description: Entry added
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LeaveLedgerEntry'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /me/leave-ledger:
+    get:
+      tags: [leave]
+      operationId: listMyLeaveLedger
+      summary: The caller's leave ledger, newest first
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - name: leave_type_id
+          in: query
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: A page of ledger entries
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LeaveLedgerPage'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /leave-requests:
+    get:
+      tags: [leave]
+      operationId: listLeaveRequests
+      summary: List leave requests
+      description: >
+        scope=mine (default) lists the caller's own; scope=team lists the
+        caller's reports (managers) or everyone (HR).
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - name: scope
+          in: query
+          schema: {type: string, enum: [mine, team], default: mine}
+        - name: status
+          in: query
+          schema: {$ref: '#/components/schemas/LeaveRequestStatus'}
+        - name: employee_id
+          in: query
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: A page of requests, newest start date first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/LeaveRequest'}
+                  next_cursor: {type: string}
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [leave]
+      operationId: applyLeave
+      summary: Apply for leave
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LeaveRequestInput'}
+      responses:
+        '201':
+          description: Submitted for approval
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LeaveRequest'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /leave-requests/quote:
+    post:
+      tags: [leave]
+      operationId: quoteLeave
+      summary: Count the days a request would take, without submitting it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LeaveRequestInput'}
+      responses:
+        '200':
+          description: The day count, per-day breakdown and resulting balance
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LeaveQuote'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /leave-requests/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [leave]
+      operationId: getLeaveRequest
+      summary: Get a leave request
+      responses:
+        '200':
+          description: The request
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LeaveRequest'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /leave-requests/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [leave]
+      operationId: cancelLeave
+      summary: Cancel a leave request
+      description: >
+        The employee can withdraw a pending request, or cancel approved leave
+        before it starts. HR can cancel any request; days taken are returned
+        to the balance with a reversal entry.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Cancelled
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LeaveRequest'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /leave-requests/{id}/attachment:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [leave]
+      operationId: downloadLeaveAttachment
+      summary: Download a leave request's attachment
+      responses:
+        '200':
+          description: The file
+          headers:
+            Content-Disposition:
+              schema: {type: string}
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+        default:
+          $ref: '#/components/responses/Problem'
+  /team/leave-calendar:
+    get:
+      tags: [leave]
+      operationId: getTeamLeaveCalendar
+      summary: Who is on leave between two dates
+      description: >
+        Employees see their own team (people who share their manager, and the
+        manager); managers see their reports; HR sees everyone. Only HR and
+        managers see the leave type; others see "on leave".
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: {type: string, format: date}
+        - name: to
+          in: query
+          required: true
+          schema: {type: string, format: date}
+        - name: department_id
+          in: query
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Leave in the range
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, holidays]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/TeamLeaveEntry'}
+                  holidays:
+                    type: array
+                    description: Holidays in the caller's calendar within the range
+                    items: {$ref: '#/components/schemas/Holiday'}
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /shift-types:
+    get:
+      tags: [attendance]
+      operationId: listShiftTypes
+      summary: List shift types
+      parameters:
+        - $ref: '#/components/parameters/IncludeArchived'
+      responses:
+        '200':
+          description: All shift types (a tenant has few)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/ShiftType'}
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [attendance]
+      operationId: createShiftType
+      summary: Create a shift type
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ShiftTypeInput'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShiftType'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /shift-types/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [attendance]
+      operationId: updateShiftType
+      summary: Update a shift type
+      description: Changes apply to attendance computed from now on; past days are not recomputed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ShiftTypeInput'}
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShiftType'}
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      tags: [attendance]
+      operationId: archiveShiftType
+      summary: Archive a shift type
+      description: Archived shifts can't be assigned. The default shift can't be archived.
+      responses:
+        '204':
+          description: Archived
+        default:
+          $ref: '#/components/responses/Problem'
+  /shift-assignments:
+    get:
+      tags: [attendance]
+      operationId: listShiftAssignments
+      summary: List shift assignments
+      description: Assignments in effect on or after the given date (default today), newest first.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - name: employee_id
+          in: query
+          schema: {type: string, format: uuid}
+        - name: shift_type_id
+          in: query
+          schema: {type: string, format: uuid}
+        - name: on_or_after
+          in: query
+          schema: {type: string, format: date}
+      responses:
+        '200':
+          description: A page of assignments
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/ShiftAssignment'}
+                  next_cursor: {type: string}
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [attendance]
+      operationId: assignShift
+      summary: Put people on a shift from a date (roster)
+      description: >
+        An open-ended assignment that is already in effect for a person ends
+        the day before the new one starts. Any other overlap is rejected.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RosterInput'}
+      responses:
+        '201':
+          description: The new assignments
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/ShiftAssignment'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /shift-assignments/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    delete:
+      tags: [attendance]
+      operationId: deleteShiftAssignment
+      summary: Remove a shift assignment that has not started yet, or end one today
+      responses:
+        '204':
+          description: Removed or ended
+        default:
+          $ref: '#/components/responses/Problem'
+  /me/checkins:
+    get:
+      tags: [attendance]
+      operationId: getMyCheckins
+      summary: My check-ins today, with my shift
+      responses:
+        '200':
+          description: Today's shift and check-ins
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TodayAttendance'}
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [attendance]
+      operationId: checkIn
+      summary: Check in or out
+      description: >
+        If the branch has a geofence, a location is required and must be
+        inside it. Otherwise a location is optional and only recorded.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CheckinInput'}
+      responses:
+        '201':
+          description: Recorded
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TodayAttendance'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /me/holidays:
+    get:
+      tags: [org]
+      operationId: getMyHolidays
+      summary: Holidays that apply to the caller in a date range
+      description: |
+        From the holiday calendar of the caller's branch, limited to their
+        branch's region, with yearly holidays placed on their dates. Empty
+        when the caller has no employee record or their branch has no calendar.
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: {type: string, format: date}
+        - name: to
+          in: query
+          required: true
+          schema: {type: string, format: date}
+      responses:
+        '200':
+          description: Holidays by date
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  calendar_name: {type: string}
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/HolidayOccurrence'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /me/attendance:
+    get:
+      tags: [attendance]
+      operationId: getMyAttendance
+      summary: My attendance days between two dates
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: {type: string, format: date}
+        - name: to
+          in: query
+          required: true
+          schema: {type: string, format: date}
+      responses:
+        '200':
+          description: Computed days (today and the future are not included)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AttendanceRange'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /attendance:
+    get:
+      tags: [attendance]
+      operationId: listAttendance
+      summary: Attendance for the caller's reports (managers) or anyone (HR)
+      description: One row per person, ordered by name, paged by person.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - name: from
+          in: query
+          required: true
+          schema: {type: string, format: date}
+        - name: to
+          in: query
+          required: true
+          schema: {type: string, format: date}
+        - name: employee_id
+          in: query
+          schema: {type: string, format: uuid}
+        - name: department_id
+          in: query
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: A page of people with their days
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/PersonAttendance'}
+                  next_cursor: {type: string}
+        default:
+          $ref: '#/components/responses/Problem'
+  /regularization-requests:
+    get:
+      tags: [attendance]
+      operationId: listRegularizations
+      summary: List attendance corrections
+      description: >
+        scope=mine (default) lists the caller's own; scope=team lists the
+        caller's reports (managers) or everyone (HR).
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - name: scope
+          in: query
+          schema: {type: string, enum: [mine, team], default: mine}
+        - name: status
+          in: query
+          schema: {$ref: '#/components/schemas/LeaveRequestStatus'}
+      responses:
+        '200':
+          description: A page of requests, newest day first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Regularization'}
+                  next_cursor: {type: string}
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [attendance]
+      operationId: requestRegularization
+      summary: Ask to correct a day's check-in or check-out
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RegularizationInput'}
+      responses:
+        '201':
+          description: Submitted for approval
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Regularization'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /regularization-requests/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [attendance]
+      operationId: getRegularization
+      summary: Get an attendance correction
+      responses:
+        '200':
+          description: The request
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Regularization'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /regularization-requests/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [attendance]
+      operationId: cancelRegularization
+      summary: Withdraw a pending correction
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Withdrawn
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Regularization'}
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /push/config:
+    get:
+      tags: [notifications]
+      operationId: getPushConfig
+      summary: Whether web push is available, and the server's public key
+      responses:
+        '200':
+          description: Push configuration
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PushConfig'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /me/push-subscriptions:
+    post:
+      tags: [notifications]
+      operationId: addPushSubscription
+      summary: Register this browser for push notifications
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PushSubscriptionInput'}
+      responses:
+        '204':
+          description: Registered
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      tags: [notifications]
+      operationId: removePushSubscription
+      summary: Stop push notifications to a browser
+      parameters:
+        - name: endpoint
+          in: query
+          required: true
+          schema: {type: string, maxLength: 2048}
+      responses:
+        '204':
+          description: Removed (or was not registered)
+        default:
+          $ref: '#/components/responses/Problem'
+  /approval-tasks/bulk-approve:
+    post:
+      tags: [approvals]
+      operationId: bulkApproveTasks
+      summary: Approve several tasks at once
+      description: >
+        Each task is decided in its own transaction, so one failure doesn't
+        undo the others. The result lists what happened to each task.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BulkApproveInput'}
+      responses:
+        '200':
+          description: One result per task
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BulkApproveResult'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /team/today:
+    get:
+      tags: [attendance]
+      operationId: getTeamToday
+      summary: Who is in, out, on leave or off today
+      description: Managers see their reports; HR sees everyone. Ordered by name, paged by person.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - name: department_id
+          in: query
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Today's state for each person, with totals over everyone in scope
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TeamToday'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /reports/leave-balances:
+    get:
+      tags: [reports]
+      operationId: reportLeaveBalances
+      summary: Leave balances by person and leave type
+      description: >
+        HR sees everyone; managers see their reports. JSON is paged by person;
+        format=csv returns every row as a download.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/AsOf'
+        - $ref: '#/components/parameters/ReportFormat'
+        - name: department_id
+          in: query
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Balances
+          headers:
+            Content-Disposition:
+              schema: {type: string}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LeaveBalanceReport'}
+            text/csv:
+              schema: {type: string}
+        default:
+          $ref: '#/components/responses/Problem'
+  /reports/attendance-summary:
+    get:
+      tags: [reports]
+      operationId: reportAttendanceSummary
+      summary: Attendance totals by person over a date range
+      description: >
+        HR sees everyone; managers see their reports. JSON is paged by person;
+        format=csv returns every row as a download. At most 366 days.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/ReportFormat'
+        - name: from
+          in: query
+          required: true
+          schema: {type: string, format: date}
+        - name: to
+          in: query
+          required: true
+          schema: {type: string, format: date}
+        - name: department_id
+          in: query
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Totals
+          headers:
+            Content-Disposition:
+              schema: {type: string}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AttendanceReport'}
+            text/csv:
+              schema: {type: string}
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /platform/organisation-invites:
+    get:
+      tags: [platform]
+      operationId: listOrganisationInvites
+      summary: List organisation invitations (platform admins)
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of invitations, newest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganisationInvitePage'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [platform]
+      operationId: createOrganisationInvite
+      summary: Invite someone to create an organisation (platform admins)
+      description: |
+        Returns the one-time sign-up link. It is shown only in this response;
+        the server keeps a hash of it.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganisationInviteInput'
+      responses:
+        '201':
+          description: Invitation created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganisationInviteCreated'
+        default:
+          $ref: '#/components/responses/Problem'
+  /platform/organisation-invites/{id}/revoke:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [platform]
+      operationId: revokeOrganisationInvite
+      summary: Revoke an unused invitation (platform admins)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Revoked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganisationInviteAdmin'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Cursor:
+      name: cursor
+      in: query
+      description: Opaque cursor from a previous page's next_cursor
+      schema:
+        type: string
+        maxLength: 512
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    RefreshCookie:
+      name: ringi_refresh
+      in: cookie
+      required: false
+      schema: {type: string}
+    ReportFormat:
+      name: format
+      in: query
+      schema: {type: string, enum: [json, csv], default: json}
+    AsOf:
+      name: as_of
+      in: query
+      description: Date to compute balances on (default today in the tenant's time zone)
+      schema:
+        type: string
+        format: date
+    IncludeArchived:
+      name: include_archived
+      in: query
+      schema:
+        type: boolean
+        default: false
+    CompanyFilter:
+      name: company_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Client-generated key; repeating a request with the same key returns the first response.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 255
+
+  responses:
+    Problem:
+      description: Error (RFC 9457)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 problem details
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          description: URI reference identifying the problem type
+          examples: ['/problems/validation']
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+          description: Stable machine-readable error code (used by clients for i18n)
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+
+    FieldError:
+      type: object
+      required: [field, code]
+      properties:
+        field:
+          type: string
+        code:
+          type: string
+        message:
+          type: string
+
+    Role:
+      type: string
+      enum: [employee, manager, hr_admin, tenant_admin, platform_admin]
+
+    Tenant:
+      type: object
+      required: [id, name, slug, time_zone, locale, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        time_zone:
+          type: string
+          description: IANA time zone
+          examples: ['Asia/Kolkata']
+        locale:
+          type: string
+          examples: ['en']
+        created_at:
+          type: string
+          format: date-time
+
+    User:
+      type: object
+      required: [id, email, full_name, status, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        full_name:
+          type: string
+        status:
+          type: string
+          enum: [active, disabled]
+        created_at:
+          type: string
+          format: date-time
+
+    OrganisationInviteInput:
+      type: object
+      required: [email]
+      properties:
+        email: {type: string, format: email, maxLength: 320}
+
+    OrganisationInviteAdmin:
+      type: object
+      required: [id, email, status, created_at, expires_at]
+      properties:
+        id: {type: string, format: uuid}
+        email: {type: string, format: email}
+        status: {type: string, enum: [pending, used, expired, revoked]}
+        created_at: {type: string, format: date-time}
+        expires_at: {type: string, format: date-time}
+        used_at: {type: string, format: date-time}
+        revoked_at: {type: string, format: date-time}
+
+    OrganisationInviteCreated:
+      type: object
+      required: [invite, link]
+      properties:
+        invite: {$ref: '#/components/schemas/OrganisationInviteAdmin'}
+        link:
+          type: string
+          description: The sign-up link to send. Shown only once.
+
+    OrganisationInvitePage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/OrganisationInviteAdmin'}
+        next_cursor: {type: string}
+
+    SignInOrganisation:
+      type: object
+      required: [slug, name, implied]
+      properties:
+        slug: {type: string}
+        name: {type: string}
+        implied:
+          type: boolean
+          description: True when it comes from the address or server default, so the page needn't ask
+    TokenInput:
+      type: object
+      required: [token]
+      properties:
+        token: {type: string, minLength: 1, maxLength: 200}
+
+    OrganisationInviteInfo:
+      type: object
+      required: [email, expires_at]
+      properties:
+        email: {type: string, format: email}
+        expires_at: {type: string, format: date-time}
+
+    PasswordResetRequest:
+      type: object
+      required: [email]
+      properties:
+        tenant:
+          type: string
+          description: Organisation identifier; optional when the server resolves it from the host
+        email: {type: string, format: email, maxLength: 320}
+
+    AuthLinkInfo:
+      type: object
+      required: [purpose, email, full_name, organisation_name]
+      properties:
+        purpose: {type: string, enum: [invite, password_reset]}
+        email: {type: string, format: email}
+        full_name: {type: string}
+        organisation_name: {type: string}
+        organisation_slug: {type: string}
+
+    SetPasswordInput:
+      type: object
+      required: [token, password]
+      properties:
+        token: {type: string, minLength: 1, maxLength: 200}
+        password: {type: string, format: password, minLength: 12, maxLength: 256}
+
+    RegisterTenantRequest:
+      type: object
+      required: [invite_token, tenant, admin]
+      properties:
+        invite_token:
+          type: string
+          description: One-time organisation invitation; admin.email must match it
+        tenant:
+          type: object
+          required: [name, slug]
+          properties:
+            name:
+              type: string
+              minLength: 1
+              maxLength: 200
+            slug:
+              type: string
+              pattern: '^[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])$'
+              description: Lowercase subdomain-safe identifier, 3–63 characters
+            time_zone:
+              type: string
+              description: IANA time zone; defaults to UTC
+            locale:
+              type: string
+              description: BCP 47 language tag; defaults to en
+        admin:
+          type: object
+          required: [email, password, full_name]
+          properties:
+            email:
+              type: string
+              format: email
+              maxLength: 320
+            password:
+              type: string
+              minLength: 12
+              maxLength: 256
+              format: password
+            full_name:
+              type: string
+              minLength: 1
+              maxLength: 200
+
+    RegisterTenantResponse:
+      type: object
+      required: [tenant, user]
+      properties:
+        tenant:
+          $ref: '#/components/schemas/Tenant'
+        user:
+          $ref: '#/components/schemas/User'
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        tenant:
+          type: string
+          description: |
+            Tenant slug. Optional when the tenant can be resolved from the request
+            host (subdomain) or the server runs with a default tenant.
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+        cookie_only:
+          type: boolean
+          default: false
+          description: |
+            Browsers set this: the refresh token is then delivered only in the
+            HttpOnly ringi_refresh cookie and left out of the response body,
+            so page scripts can never read it.
+
+    RefreshRequest:
+      type: object
+      properties:
+        refresh_token:
+          type: string
+          description: Omit when the ringi_refresh cookie carries the token
+
+    TokenPair:
+      type: object
+      required: [access_token, token_type, expires_in, refresh_expires_in]
+      properties:
+        access_token:
+          type: string
+        token_type:
+          type: string
+          enum: [Bearer]
+        expires_in:
+          type: integer
+          description: Access token lifetime in seconds
+        refresh_token:
+          type: string
+          description: Absent for cookie clients (cookie_only login, or a refresh made with the cookie)
+        refresh_expires_in:
+          type: integer
+          description: Refresh token lifetime in seconds
+
+    Session:
+      type: object
+      required: [user, tenant, roles]
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        tenant:
+          $ref: '#/components/schemas/Tenant'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+
+    CountryCode:
+      type: string
+      pattern: '^[A-Z]{2}$'
+      description: ISO 3166-1 alpha-2
+    CurrencyCode:
+      type: string
+      pattern: '^[A-Z]{3}$'
+      description: ISO 4217
+
+    Company:
+      type: object
+      required: [id, name, country_code, currency_code, archived, created_at, updated_at]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        legal_name: {type: string}
+        country_code: {$ref: '#/components/schemas/CountryCode'}
+        currency_code: {$ref: '#/components/schemas/CurrencyCode'}
+        archived: {type: boolean}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    CompanyInput:
+      type: object
+      required: [name, country_code, currency_code]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 200}
+        legal_name: {type: string, maxLength: 300}
+        country_code: {$ref: '#/components/schemas/CountryCode'}
+        currency_code: {$ref: '#/components/schemas/CurrencyCode'}
+
+    Branch:
+      type: object
+      required: [id, company_id, name, time_zone, archived, created_at, updated_at]
+      properties:
+        id: {type: string, format: uuid}
+        company_id: {type: string, format: uuid}
+        name: {type: string}
+        address: {type: string}
+        time_zone: {type: string}
+        holiday_calendar_id: {type: string, format: uuid}
+        region:
+          type: string
+          maxLength: 100
+          description: State or region the branch is in, for holidays that apply only to some regions
+        latitude: {type: number, format: double}
+        longitude: {type: number, format: double}
+        geofence_radius_m: {type: integer}
+        archived: {type: boolean}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    BranchInput:
+      type: object
+      required: [company_id, name, time_zone]
+      properties:
+        company_id: {type: string, format: uuid}
+        name: {type: string, minLength: 1, maxLength: 200}
+        address: {type: string, maxLength: 1000}
+        time_zone: {type: string, description: IANA time zone}
+        holiday_calendar_id: {type: string, format: uuid}
+        region:
+          type: string
+          maxLength: 100
+          description: State or region the branch is in, for holidays that apply only to some regions
+        latitude: {type: number, format: double, minimum: -90, maximum: 90}
+        longitude: {type: number, format: double, minimum: -180, maximum: 180}
+        geofence_radius_m: {type: integer, minimum: 10, maximum: 100000, description: Check-ins must be within this distance of the branch}
+
+    Department:
+      type: object
+      required: [id, company_id, name, archived, created_at, updated_at]
+      properties:
+        id: {type: string, format: uuid}
+        company_id: {type: string, format: uuid}
+        parent_id: {type: string, format: uuid}
+        name: {type: string}
+        archived: {type: boolean}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    DepartmentInput:
+      type: object
+      required: [company_id, name]
+      properties:
+        company_id: {type: string, format: uuid}
+        parent_id: {type: string, format: uuid}
+        name: {type: string, minLength: 1, maxLength: 200}
+
+    Designation:
+      type: object
+      required: [id, name, archived, created_at, updated_at]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        grade: {type: string}
+        archived: {type: boolean}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    DesignationInput:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 200}
+        grade: {type: string, maxLength: 50}
+
+    HolidayCalendar:
+      type: object
+      required: [id, name, archived, created_at, updated_at]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        country_code: {$ref: '#/components/schemas/CountryCode'}
+        weekly_off_days: {$ref: '#/components/schemas/WeeklyOffDays'}
+        archived: {type: boolean}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    HolidayCalendarInput:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 200}
+        country_code: {$ref: '#/components/schemas/CountryCode'}
+        weekly_off_days: {$ref: '#/components/schemas/WeeklyOffDays'}
+    WeeklyOffDays:
+      type: array
+      description: ISO weekdays that are not worked (1 = Monday … 7 = Sunday). Defaults to Saturday and Sunday.
+      maxItems: 6
+      uniqueItems: true
+      items: {type: integer, minimum: 1, maximum: 7}
+
+    Holiday:
+      type: object
+      required: [id, calendar_id, date, name, optional]
+      properties:
+        id: {type: string, format: uuid}
+        calendar_id: {type: string, format: uuid}
+        date: {type: string, format: date}
+        name: {type: string}
+        optional: {type: boolean, description: Restricted holiday that employees may choose to take}
+        recurring: {type: boolean, description: Repeats every year on the same day from `date` onwards}
+        regions:
+          type: array
+          description: Regions it applies to (matching branch regions); empty means everywhere
+          items: {type: string}
+    HolidayInput:
+      type: object
+      required: [date, name]
+      properties:
+        date: {type: string, format: date, description: The date, or for a yearly holiday the first year it applies}
+        name: {type: string, minLength: 1, maxLength: 200}
+        optional: {type: boolean, default: false}
+        recurring: {type: boolean, default: false}
+        regions:
+          type: array
+          maxItems: 50
+          items: {type: string, minLength: 1, maxLength: 100}
+    HolidayOccurrence:
+      type: object
+      required: [holiday_id, date, name, optional]
+      properties:
+        holiday_id: {type: string, format: uuid}
+        date: {type: string, format: date}
+        name: {type: string}
+        optional: {type: boolean, description: Restricted holiday; a working day unless the employee takes it as leave}
+
+    EmploymentType:
+      type: string
+      enum: [full_time, part_time, contract, intern]
+    Gender:
+      type: string
+      enum: [female, male, non_binary, undisclosed]
+
+    Account:
+      type: object
+      required: [user_id, email, status, roles]
+      properties:
+        user_id: {type: string, format: uuid}
+        email: {type: string, format: email}
+        status:
+          type: string
+          enum: [invited, active, disabled]
+          description: invited until the person sets a password from their invitation
+        roles:
+          type: array
+          items: {$ref: '#/components/schemas/Role'}
+
+    Employee:
+      type: object
+      description: Fields a viewer may not see (for example a manager viewing a report's date of birth) are omitted.
+      required: [id, employee_code, first_name, last_name, full_name, date_of_joining, employment_type, status, company_id, created_at, updated_at]
+      properties:
+        id: {type: string, format: uuid}
+        employee_code: {type: string}
+        first_name: {type: string}
+        last_name: {type: string}
+        full_name: {type: string}
+        legal_name: {type: string}
+        work_email: {type: string, format: email}
+        personal_email: {type: string, format: email}
+        phone: {type: string}
+        date_of_birth: {type: string, format: date}
+        gender: {$ref: '#/components/schemas/Gender'}
+        date_of_joining: {type: string, format: date}
+        date_of_leaving: {type: string, format: date}
+        employment_type: {$ref: '#/components/schemas/EmploymentType'}
+        status: {type: string, enum: [active, exited]}
+        company_id: {type: string, format: uuid}
+        company_name: {type: string}
+        branch_id: {type: string, format: uuid}
+        branch_name: {type: string}
+        department_id: {type: string, format: uuid}
+        department_name: {type: string}
+        designation_id: {type: string, format: uuid}
+        designation_name: {type: string}
+        manager_id: {type: string, format: uuid}
+        manager_name: {type: string}
+        account: {$ref: '#/components/schemas/Account'}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    EmployeeInput:
+      type: object
+      required: [employee_code, first_name, date_of_joining, company_id]
+      properties:
+        employee_code: {type: string, minLength: 1, maxLength: 50}
+        first_name: {type: string, minLength: 1, maxLength: 100}
+        last_name: {type: string, maxLength: 100}
+        legal_name: {type: string, maxLength: 300}
+        work_email: {type: string, format: email, maxLength: 320}
+        personal_email: {type: string, format: email, maxLength: 320}
+        phone: {type: string, maxLength: 30}
+        date_of_birth: {type: string, format: date}
+        gender: {$ref: '#/components/schemas/Gender'}
+        date_of_joining: {type: string, format: date}
+        date_of_leaving: {type: string, format: date}
+        employment_type: {$ref: '#/components/schemas/EmploymentType'}
+        status: {type: string, enum: [active, exited]}
+        company_id: {type: string, format: uuid}
+        branch_id: {type: string, format: uuid}
+        department_id: {type: string, format: uuid}
+        designation_id: {type: string, format: uuid}
+        manager_id: {type: string, format: uuid}
+
+    AccountInput:
+      type: object
+      required: [password]
+      properties:
+        password: {type: string, format: password, minLength: 12, maxLength: 256}
+        roles:
+          type: array
+          description: Defaults to [employee]
+          items: {$ref: '#/components/schemas/Role'}
+
+    InviteInput:
+      type: object
+      properties:
+        roles:
+          type: array
+          description: Defaults to [employee]
+          items: {$ref: '#/components/schemas/Role'}
+    RolesInput:
+      type: object
+      required: [roles]
+      properties:
+        roles:
+          type: array
+          minItems: 1
+          items: {$ref: '#/components/schemas/Role'}
+
+    Address:
+      type: object
+      required: [kind, line1, city, country_code]
+      properties:
+        kind: {type: string, enum: [current_address, permanent_address]}
+        line1: {type: string, minLength: 1, maxLength: 300}
+        line2: {type: string, maxLength: 300}
+        city: {type: string, minLength: 1, maxLength: 100}
+        state: {type: string, maxLength: 100}
+        postal_code: {type: string, maxLength: 20}
+        country_code: {$ref: '#/components/schemas/CountryCode'}
+    EmergencyContact:
+      type: object
+      required: [name, relationship, phone]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 200}
+        relationship: {type: string, minLength: 1, maxLength: 50}
+        phone: {type: string, minLength: 3, maxLength: 30}
+        email: {type: string, format: email, maxLength: 320}
+    Contacts:
+      type: object
+      required: [addresses, emergency_contacts]
+      properties:
+        addresses:
+          type: array
+          maxItems: 2
+          items: {$ref: '#/components/schemas/Address'}
+        emergency_contacts:
+          type: array
+          maxItems: 5
+          items: {$ref: '#/components/schemas/EmergencyContact'}
+
+    RoutingType:
+      type: string
+      enum: [ifsc, iban, swift, other]
+    GovernmentIdType:
+      type: string
+      enum: [pan, aadhaar, passport, emirates_id, uae_visa, other]
+    SensitiveInfo:
+      type: object
+      required: [government_ids]
+      properties:
+        bank_account: {$ref: '#/components/schemas/MaskedBankAccount'}
+        government_ids:
+          type: array
+          items: {$ref: '#/components/schemas/MaskedGovernmentId'}
+    MaskedBankAccount:
+      type: object
+      required: [account_holder_name, bank_name, account_number_last4, routing_type]
+      properties:
+        account_holder_name: {type: string}
+        bank_name: {type: string}
+        account_number_last4: {type: string}
+        routing_type: {$ref: '#/components/schemas/RoutingType'}
+    MaskedGovernmentId:
+      type: object
+      required: [id_type, last4]
+      properties:
+        id_type: {$ref: '#/components/schemas/GovernmentIdType'}
+        last4: {type: string}
+        expires_on: {type: string, format: date}
+    SensitiveReveal:
+      type: object
+      required: [government_ids]
+      properties:
+        bank_account: {$ref: '#/components/schemas/BankAccountInput'}
+        government_ids:
+          type: array
+          items: {$ref: '#/components/schemas/GovernmentIdInput'}
+    BankAccountInput:
+      type: object
+      required: [account_holder_name, bank_name, account_number, routing_type, routing_code]
+      properties:
+        account_holder_name: {type: string, minLength: 1, maxLength: 200}
+        bank_name: {type: string, minLength: 1, maxLength: 200}
+        account_number: {type: string, minLength: 4, maxLength: 34}
+        routing_type: {$ref: '#/components/schemas/RoutingType'}
+        routing_code: {type: string, minLength: 4, maxLength: 34, description: IFSC, IBAN or SWIFT code}
+    GovernmentIdInput:
+      type: object
+      required: [id_type, number]
+      properties:
+        id_type: {$ref: '#/components/schemas/GovernmentIdType'}
+        number: {type: string, minLength: 4, maxLength: 50}
+        expires_on: {type: string, format: date}
+
+    MyProfile:
+      type: object
+      required: [employee, contacts, sensitive]
+      properties:
+        employee: {$ref: '#/components/schemas/Employee'}
+        contacts: {$ref: '#/components/schemas/Contacts'}
+        sensitive: {$ref: '#/components/schemas/SensitiveInfo'}
+    MyProfileUpdate:
+      type: object
+      properties:
+        phone: {type: string, maxLength: 30}
+        personal_email: {type: string, format: email, maxLength: 320}
+
+    ProfileChangeKind:
+      type: string
+      enum: [legal_name, bank_account, government_id]
+    ProfileChangeRequest:
+      type: object
+      required: [id, employee_id, employee_name, kind, summary, status, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        employee_id: {type: string, format: uuid}
+        employee_name: {type: string}
+        kind: {$ref: '#/components/schemas/ProfileChangeKind'}
+        summary:
+          type: object
+          description: Non-sensitive description of the change (masked values only)
+          additionalProperties: {type: string}
+        status: {type: string, enum: [pending, approved, rejected, cancelled]}
+        decision_note: {type: string}
+        approval_id: {type: string, format: uuid, description: The approval request tracking this change}
+        created_at: {type: string, format: date-time}
+        decided_at: {type: string, format: date-time}
+    ProfileChangeRequestInput:
+      type: object
+      required: [kind]
+      description: Set the field matching kind.
+      properties:
+        kind: {$ref: '#/components/schemas/ProfileChangeKind'}
+        legal_name: {type: string, minLength: 1, maxLength: 300}
+        bank_account: {$ref: '#/components/schemas/BankAccountInput'}
+        government_id: {$ref: '#/components/schemas/GovernmentIdInput'}
+    DecisionInput:
+      type: object
+      properties:
+        note: {type: string, maxLength: 1000}
+
+    ImportResult:
+      type: object
+      required: [dry_run, total_rows, created, errors]
+      properties:
+        dry_run: {type: boolean}
+        total_rows: {type: integer}
+        created: {type: integer}
+        errors:
+          type: array
+          items: {$ref: '#/components/schemas/ImportError'}
+    ImportError:
+      type: object
+      required: [row, code]
+      properties:
+        row: {type: integer, description: 1-based data row number (header is row 0)}
+        field: {type: string}
+        code: {type: string}
+        message: {type: string}
+
+    RequestType:
+      type: string
+      description: Kind of request routed through approvals, e.g. profile_change, leave, regularization
+      pattern: '^[a-z][a-z_]{1,49}$'
+    InboxTask:
+      type: object
+      required: [id, approval_id, request_type, employee_id, employee_name, summary, step, total_steps, origin, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        approval_id: {type: string, format: uuid}
+        request_type: {$ref: '#/components/schemas/RequestType'}
+        employee_id: {type: string, format: uuid}
+        employee_name: {type: string}
+        summary:
+          type: object
+          description: Masked, display-only description of the request; keys depend on request_type
+          additionalProperties: {type: string}
+        step: {type: integer}
+        total_steps: {type: integer}
+        origin: {type: string, enum: [assigned, delegated, escalated]}
+        created_at: {type: string, format: date-time}
+        due_at: {type: string, format: date-time}
+    ApprovalTask:
+      type: object
+      required: [id, step, assignee_name, status, origin, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        step: {type: integer}
+        assignee_name: {type: string}
+        status: {type: string, enum: [pending, approved, rejected, delegated, escalated, closed]}
+        origin: {type: string, enum: [assigned, delegated, escalated]}
+        comment: {type: string}
+        created_at: {type: string, format: date-time}
+        decided_at: {type: string, format: date-time}
+    ApprovalInstance:
+      type: object
+      required: [id, request_type, subject_id, employee_id, employee_name, status, current_step, steps, tasks, summary, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        request_type: {$ref: '#/components/schemas/RequestType'}
+        subject_id: {type: string, format: uuid}
+        employee_id: {type: string, format: uuid}
+        employee_name: {type: string}
+        status: {type: string, enum: [pending, approved, rejected, cancelled]}
+        current_step: {type: integer}
+        steps:
+          type: array
+          items: {$ref: '#/components/schemas/WorkflowStep'}
+        tasks:
+          type: array
+          items: {$ref: '#/components/schemas/ApprovalTask'}
+        summary:
+          type: object
+          additionalProperties: {type: string}
+        created_at: {type: string, format: date-time}
+        decided_at: {type: string, format: date-time}
+    WorkflowStep:
+      type: object
+      required: [resolver]
+      properties:
+        resolver: {type: string, enum: [direct_manager, nth_manager, role, user]}
+        manager_level: {type: integer, minimum: 1, maximum: 10, description: For nth_manager (1 = direct manager)}
+        role: {type: string, enum: [manager, hr_admin, tenant_admin], description: For role}
+        employee_id: {type: string, format: uuid, description: For user (the employee whose login approves)}
+        employee_name: {type: string, readOnly: true}
+    WorkflowDefinition:
+      type: object
+      required: [request_type, name, steps, customised]
+      properties:
+        request_type: {$ref: '#/components/schemas/RequestType'}
+        name: {type: string}
+        escalate_after_hours: {type: integer}
+        steps:
+          type: array
+          items: {$ref: '#/components/schemas/WorkflowStep'}
+        customised: {type: boolean, description: False when the built-in default applies}
+    WorkflowDefinitionInput:
+      type: object
+      required: [name, steps]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 200}
+        escalate_after_hours: {type: integer, minimum: 1, maximum: 720, description: Escalate a pending task to the approver's manager after this long}
+        steps:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: {$ref: '#/components/schemas/WorkflowStep'}
+    RejectInput:
+      type: object
+      required: [comment]
+      properties:
+        comment: {type: string, minLength: 1, maxLength: 2000}
+    DelegateInput:
+      type: object
+      required: [employee_id]
+      properties:
+        employee_id: {type: string, format: uuid}
+        comment: {type: string, maxLength: 2000}
+    Notification:
+      type: object
+      required: [id, kind, data, created_at, read]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, description: Stable key, e.g. approval.task_assigned; clients translate it}
+        data:
+          type: object
+          additionalProperties: {type: string}
+        link: {type: string, description: App path to open, e.g. /inbox}
+        read: {type: boolean}
+        created_at: {type: string, format: date-time}
+    NotificationPreferences:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/NotificationPreference'}
+    NotificationPreference:
+      type: object
+      required: [kind, email]
+      properties:
+        kind: {type: string}
+        email: {type: boolean}
+        push:
+          type: boolean
+          description: Push to this person's registered browsers (always returned; optional when saving, unchanged if omitted)
+
+    Days:
+      type: number
+      format: double
+      description: A number of days, in steps of 0.01 (half days are 0.5)
+      multipleOf: 0.01
+    StoredFile:
+      type: object
+      required: [id, file_name, content_type, size_bytes, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        file_name: {type: string}
+        content_type: {type: string}
+        size_bytes: {type: integer, format: int64}
+        created_at: {type: string, format: date-time}
+    LeaveType:
+      type: object
+      required: [id, code, name, paid, allow_half_day, tracks_balance, min_tenure_days, archived]
+      properties:
+        id: {type: string, format: uuid}
+        code: {type: string}
+        name: {type: string}
+        paid: {type: boolean}
+        allow_half_day: {type: boolean}
+        tracks_balance:
+          type: boolean
+          description: False for types with no entitlement (for example unpaid leave); no balance check
+        attachment_after_days:
+          type: integer
+          description: An attachment is required when a request is longer than this (0 = always). Absent = never.
+        eligible_gender: {$ref: '#/components/schemas/Gender'}
+        min_tenure_days: {type: integer}
+        archived: {type: boolean}
+    LeaveTypeInput:
+      type: object
+      required: [code, name, paid]
+      properties:
+        code: {type: string, minLength: 1, maxLength: 20}
+        name: {type: string, minLength: 1, maxLength: 100}
+        paid: {type: boolean}
+        allow_half_day: {type: boolean, default: true}
+        tracks_balance: {type: boolean, default: true}
+        attachment_after_days: {type: integer, minimum: 0}
+        eligible_gender:
+          type: string
+          enum: [female, male, non_binary]
+        min_tenure_days: {type: integer, minimum: 0, default: 0}
+    LeavePolicyRule:
+      type: object
+      required: [leave_type_id, effective_from, accrual, annual_days, prorate_joiners, allow_negative]
+      properties:
+        id: {type: string, format: uuid, readOnly: true}
+        leave_type_id: {type: string, format: uuid}
+        effective_from: {type: string, format: date}
+        effective_to: {type: string, format: date}
+        accrual:
+          type: string
+          enum: [yearly, monthly, none]
+          description: yearly credits the full year on 1 January (or on joining); monthly credits a twelfth on the 1st of each month
+        annual_days: {type: number, format: double, minimum: 0, maximum: 366, multipleOf: 0.01}
+        prorate_joiners: {type: boolean}
+        carry_forward_max_days:
+          type: number
+          format: double
+          minimum: 0
+          multipleOf: 0.01
+          description: Unused days kept at year end. Absent = all.
+        carry_forward_expiry_months:
+          type: integer
+          minimum: 1
+          maximum: 12
+          description: Carried-over days lapse this many months into the new year. Absent = never.
+        max_consecutive_days: {type: integer, minimum: 1}
+        allow_negative: {type: boolean}
+    LeavePolicyAssignment:
+      type: object
+      required: [scope, scope_id, effective_from]
+      properties:
+        id: {type: string, format: uuid, readOnly: true}
+        scope: {type: string, enum: [company, department, designation, employee]}
+        scope_id: {type: string, format: uuid}
+        scope_name: {type: string, readOnly: true}
+        effective_from: {type: string, format: date}
+        effective_to: {type: string, format: date}
+    LeavePolicy:
+      type: object
+      required: [id, name, rules, assignments, archived]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        rules:
+          type: array
+          items: {$ref: '#/components/schemas/LeavePolicyRule'}
+        assignments:
+          type: array
+          items: {$ref: '#/components/schemas/LeavePolicyAssignment'}
+        archived: {type: boolean}
+    LeavePolicyInput:
+      type: object
+      required: [name, rules, assignments]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 100}
+        rules:
+          type: array
+          maxItems: 100
+          items: {$ref: '#/components/schemas/LeavePolicyRule'}
+        assignments:
+          type: array
+          maxItems: 500
+          items: {$ref: '#/components/schemas/LeavePolicyAssignment'}
+    LeaveBalance:
+      type: object
+      required: [leave_type_id, leave_type_name, tracks_balance, balance, pending, available, accrued_this_year, taken_this_year]
+      properties:
+        leave_type_id: {type: string, format: uuid}
+        leave_type_name: {type: string}
+        tracks_balance: {type: boolean}
+        balance: {$ref: '#/components/schemas/Days'}
+        pending:
+          allOf: [{$ref: '#/components/schemas/Days'}]
+          description: Days in requests waiting for approval
+        available:
+          allOf: [{$ref: '#/components/schemas/Days'}]
+          description: Balance minus pending
+        accrued_this_year: {$ref: '#/components/schemas/Days'}
+        taken_this_year: {$ref: '#/components/schemas/Days'}
+    LeaveBalances:
+      type: object
+      required: [as_of, items]
+      properties:
+        as_of: {type: string, format: date}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/LeaveBalance'}
+    LeaveLedgerEntry:
+      type: object
+      required: [id, leave_type_id, leave_type_name, entry_date, kind, days, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        leave_type_id: {type: string, format: uuid}
+        leave_type_name: {type: string}
+        entry_date: {type: string, format: date}
+        kind:
+          type: string
+          enum: [accrual, carry_forward_lapse, carry_forward_expiry, taken, taken_reversal, adjustment]
+        days: {$ref: '#/components/schemas/Days'}
+        leave_request_id: {type: string, format: uuid}
+        note: {type: string}
+        created_at: {type: string, format: date-time}
+    LeaveLedgerPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/LeaveLedgerEntry'}
+        next_cursor: {type: string}
+    LeaveAdjustmentInput:
+      type: object
+      required: [leave_type_id, days, note]
+      properties:
+        leave_type_id: {type: string, format: uuid}
+        entry_date: {type: string, format: date, description: Defaults to today}
+        days:
+          type: number
+          format: double
+          minimum: -366
+          maximum: 366
+          multipleOf: 0.01
+          description: Positive adds, negative deducts; not zero
+        note: {type: string, minLength: 1, maxLength: 500}
+    LeaveRequestStatus:
+      type: string
+      enum: [pending, approved, rejected, cancelled]
+    LeaveRequestInput:
+      type: object
+      required: [leave_type_id, start_date, end_date]
+      properties:
+        leave_type_id: {type: string, format: uuid}
+        start_date: {type: string, format: date}
+        end_date: {type: string, format: date}
+        start_half:
+          type: boolean
+          default: false
+          description: Start in the afternoon (the first day counts as half)
+        end_half:
+          type: boolean
+          default: false
+          description: End at midday (the last day counts as half)
+        reason: {type: string, maxLength: 2000}
+        attachment_id: {type: string, format: uuid}
+    LeaveDay:
+      type: object
+      required: [date, days, kind]
+      properties:
+        date: {type: string, format: date}
+        days: {$ref: '#/components/schemas/Days'}
+        kind: {type: string, enum: [working, weekly_off, holiday]}
+        holiday_name: {type: string}
+    LeaveQuote:
+      type: object
+      required: [days, breakdown, tracks_balance, attachment_required]
+      properties:
+        days: {$ref: '#/components/schemas/Days'}
+        breakdown:
+          type: array
+          items: {$ref: '#/components/schemas/LeaveDay'}
+        tracks_balance: {type: boolean}
+        available_before:
+          allOf: [{$ref: '#/components/schemas/Days'}]
+          description: Available balance on the start date, before this request
+        available_after: {$ref: '#/components/schemas/Days'}
+        attachment_required: {type: boolean}
+    LeaveRequest:
+      type: object
+      required: [id, employee_id, employee_name, leave_type_id, leave_type_name, start_date, end_date, start_half, end_half, days, status, has_attachment, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        employee_id: {type: string, format: uuid}
+        employee_name: {type: string}
+        leave_type_id: {type: string, format: uuid}
+        leave_type_name: {type: string}
+        start_date: {type: string, format: date}
+        end_date: {type: string, format: date}
+        start_half: {type: boolean}
+        end_half: {type: boolean}
+        days: {$ref: '#/components/schemas/Days'}
+        reason: {type: string}
+        status: {$ref: '#/components/schemas/LeaveRequestStatus'}
+        decision_note: {type: string}
+        has_attachment: {type: boolean}
+        approval_id: {type: string, format: uuid}
+        created_at: {type: string, format: date-time}
+        decided_at: {type: string, format: date-time}
+    TeamLeaveEntry:
+      type: object
+      required: [employee_id, employee_name, start_date, end_date, start_half, end_half, status]
+      properties:
+        employee_id: {type: string, format: uuid}
+        employee_name: {type: string}
+        start_date: {type: string, format: date}
+        end_date: {type: string, format: date}
+        start_half: {type: boolean}
+        end_half: {type: boolean}
+        status: {type: string, enum: [pending, approved]}
+        leave_type_name:
+          type: string
+          description: Shown to managers and HR only
+    ClockTime:
+      type: string
+      pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+      description: Local time of day, HH:MM (24-hour)
+      example: '09:30'
+    ShiftType:
+      type: object
+      required: [id, name, start_time, end_time, overnight, grace_minutes, half_day_minutes, absent_minutes, is_default, active]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        start_time: {$ref: '#/components/schemas/ClockTime'}
+        end_time: {$ref: '#/components/schemas/ClockTime'}
+        overnight:
+          type: boolean
+          description: The shift ends the next day; it belongs to the date it starts on
+        grace_minutes: {type: integer}
+        half_day_minutes: {type: integer}
+        absent_minutes: {type: integer}
+        is_default: {type: boolean}
+        active: {type: boolean}
+    ShiftTypeInput:
+      type: object
+      required: [name, start_time, end_time, half_day_minutes]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 100}
+        start_time: {$ref: '#/components/schemas/ClockTime'}
+        end_time: {$ref: '#/components/schemas/ClockTime'}
+        grace_minutes: {type: integer, minimum: 0, maximum: 240, default: 15}
+        half_day_minutes:
+          type: integer
+          minimum: 0
+          maximum: 1440
+          description: Working fewer minutes than this (but at least absent_minutes) is a half day
+        absent_minutes:
+          type: integer
+          minimum: 0
+          maximum: 1440
+          default: 0
+          description: Working fewer minutes than this is absent, even with a check-in
+        is_default:
+          type: boolean
+          default: false
+          description: Use this shift for anyone without an assignment
+    ShiftAssignment:
+      type: object
+      required: [id, employee_id, employee_name, shift_type_id, shift_type_name, effective_from]
+      properties:
+        id: {type: string, format: uuid}
+        employee_id: {type: string, format: uuid}
+        employee_name: {type: string}
+        shift_type_id: {type: string, format: uuid}
+        shift_type_name: {type: string}
+        effective_from: {type: string, format: date}
+        effective_to: {type: string, format: date}
+    RosterInput:
+      type: object
+      required: [employee_ids, shift_type_id, effective_from]
+      properties:
+        employee_ids:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items: {type: string, format: uuid}
+        shift_type_id: {type: string, format: uuid}
+        effective_from: {type: string, format: date}
+        effective_to: {type: string, format: date}
+    CheckinInput:
+      type: object
+      required: [kind]
+      properties:
+        kind: {type: string, enum: [in, out]}
+        latitude: {type: number, format: double, minimum: -90, maximum: 90}
+        longitude: {type: number, format: double, minimum: -180, maximum: 180}
+        accuracy_m: {type: number, format: double, minimum: 0}
+    Checkin:
+      type: object
+      required: [id, kind, at, source]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [in, out]}
+        at: {type: string, format: date-time}
+        source: {type: string, enum: [web, regularization]}
+        within_geofence: {type: boolean}
+        distance_m: {type: integer}
+    TodayAttendance:
+      type: object
+      required: [work_date, time_zone, checkins, checked_in, geofence]
+      properties:
+        work_date:
+          type: string
+          format: date
+          description: The shift date the check-ins count towards (a night shift's start date)
+        time_zone: {type: string}
+        shift: {$ref: '#/components/schemas/ShiftType'}
+        shift_start: {type: string, format: date-time}
+        shift_end: {type: string, format: date-time}
+        checkins:
+          type: array
+          items: {$ref: '#/components/schemas/Checkin'}
+        checked_in:
+          type: boolean
+          description: The last check-in for this shift date has no check-out after it
+        worked_minutes: {type: integer}
+        geofence:
+          type: string
+          enum: [none, required]
+          description: Whether this person's branch requires a location inside its geofence
+        off_reason:
+          type: string
+          enum: [holiday, weekly_off, on_leave]
+        holiday_name: {type: string}
+    AttendanceStatus:
+      type: string
+      enum: [present, late, half_day, absent, on_leave, holiday, weekly_off]
+    AttendanceDay:
+      type: object
+      required: [date, status, worked_minutes, late_minutes, half_day_leave, regularized]
+      properties:
+        date: {type: string, format: date}
+        status: {$ref: '#/components/schemas/AttendanceStatus'}
+        shift_name: {type: string}
+        first_in: {type: string, format: date-time}
+        last_out: {type: string, format: date-time}
+        worked_minutes: {type: integer}
+        late_minutes: {type: integer}
+        half_day_leave: {type: boolean}
+        holiday_name: {type: string}
+        regularized: {type: boolean}
+    AttendanceSummary:
+      type: object
+      required: [present, late, half_day, absent, on_leave, holiday, weekly_off, worked_minutes]
+      properties:
+        present: {type: integer}
+        late: {type: integer}
+        half_day: {type: integer}
+        absent: {type: integer}
+        on_leave: {type: integer}
+        holiday: {type: integer}
+        weekly_off: {type: integer}
+        worked_minutes: {type: integer}
+    AttendanceRange:
+      type: object
+      required: [items, summary, time_zone]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/AttendanceDay'}
+        summary: {$ref: '#/components/schemas/AttendanceSummary'}
+        time_zone: {type: string}
+    PersonAttendance:
+      type: object
+      required: [employee_id, employee_name, days, summary]
+      properties:
+        employee_id: {type: string, format: uuid}
+        employee_name: {type: string}
+        days:
+          type: array
+          items: {$ref: '#/components/schemas/AttendanceDay'}
+        summary: {$ref: '#/components/schemas/AttendanceSummary'}
+    RegularizationInput:
+      type: object
+      required: [date, reason]
+      properties:
+        date: {type: string, format: date}
+        check_in_time: {$ref: '#/components/schemas/ClockTime'}
+        check_out_time:
+          allOf: [{$ref: '#/components/schemas/ClockTime'}]
+          description: For a night shift, a check-out earlier than the check-in is on the next day
+        reason: {type: string, minLength: 3, maxLength: 1000}
+    Regularization:
+      type: object
+      required: [id, employee_id, employee_name, date, reason, status, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        employee_id: {type: string, format: uuid}
+        employee_name: {type: string}
+        date: {type: string, format: date}
+        check_in_at: {type: string, format: date-time}
+        check_out_at: {type: string, format: date-time}
+        reason: {type: string}
+        status: {$ref: '#/components/schemas/LeaveRequestStatus'}
+        decision_note: {type: string}
+        approval_id: {type: string, format: uuid}
+        created_at: {type: string, format: date-time}
+    PushConfig:
+      type: object
+      required: [enabled]
+      properties:
+        enabled: {type: boolean}
+        public_key:
+          type: string
+          description: VAPID application server key (URL-safe base64)
+    PushSubscriptionInput:
+      type: object
+      required: [endpoint, keys]
+      properties:
+        endpoint: {type: string, format: uri, maxLength: 2048}
+        keys:
+          type: object
+          required: [p256dh, auth]
+          properties:
+            p256dh: {type: string, minLength: 1, maxLength: 255}
+            auth: {type: string, minLength: 1, maxLength: 255}
+    BulkApproveInput:
+      type: object
+      required: [task_ids]
+      properties:
+        task_ids:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: {type: string, format: uuid}
+        note: {type: string, maxLength: 2000}
+    BulkApproveResult:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items: {$ref: '#/components/schemas/BulkApproveItem'}
+    BulkApproveItem:
+      type: object
+      required: [task_id, ok]
+      properties:
+        task_id: {type: string, format: uuid}
+        ok: {type: boolean}
+        code:
+          type: string
+          description: The problem code when ok is false
+    TeamTodayState:
+      type: string
+      enum: [in, out, not_in, on_leave, off]
+      description: >
+        in: checked in now; out: checked in and out today; not_in: no
+        check-in yet on a working day; on_leave: approved leave; off: weekly
+        off, holiday or no shift.
+    TeamTodayPerson:
+      type: object
+      required: [employee_id, employee_name, state]
+      properties:
+        employee_id: {type: string, format: uuid}
+        employee_name: {type: string}
+        state: {$ref: '#/components/schemas/TeamTodayState'}
+        since:
+          type: string
+          format: date-time
+          description: First check-in for in/out
+        shift_name: {type: string}
+        shift_start: {type: string, format: date-time}
+        holiday_name: {type: string}
+        half_day_leave: {type: boolean}
+    TeamToday:
+      type: object
+      required: [counts, items]
+      properties:
+        counts:
+          type: object
+          required: [in, out, not_in, on_leave, off]
+          properties:
+            in: {type: integer}
+            out: {type: integer}
+            not_in: {type: integer}
+            on_leave: {type: integer}
+            off: {type: integer}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/TeamTodayPerson'}
+        next_cursor: {type: string}
+    LeaveBalanceRow:
+      type: object
+      required: [employee_id, employee_code, employee_name, leave_type_code, leave_type_name, balance, accrued_this_year, taken_this_year, pending, available]
+      properties:
+        employee_id: {type: string, format: uuid}
+        employee_code: {type: string}
+        employee_name: {type: string}
+        department_name: {type: string}
+        leave_type_code: {type: string}
+        leave_type_name: {type: string}
+        balance: {$ref: '#/components/schemas/Days'}
+        accrued_this_year: {$ref: '#/components/schemas/Days'}
+        taken_this_year: {$ref: '#/components/schemas/Days'}
+        pending: {$ref: '#/components/schemas/Days'}
+        available: {$ref: '#/components/schemas/Days'}
+    LeaveBalanceReport:
+      type: object
+      required: [as_of, items]
+      properties:
+        as_of: {type: string, format: date}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/LeaveBalanceRow'}
+        next_cursor: {type: string}
+    AttendanceReportRow:
+      type: object
+      required: [employee_id, employee_code, employee_name, summary]
+      properties:
+        employee_id: {type: string, format: uuid}
+        employee_code: {type: string}
+        employee_name: {type: string}
+        department_name: {type: string}
+        summary: {$ref: '#/components/schemas/AttendanceSummary'}
+    AttendanceReport:
+      type: object
+      required: [from, to, items]
+      properties:
+        from: {type: string, format: date}
+        to: {type: string, format: date}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/AttendanceReportRow'}
+        next_cursor: {type: string}
