@@ -10,7 +10,18 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --froze
 COPY . .
 RUN pnpm --filter @ringi/web build
 
-FROM caddy:2-alpine
+# Caddy rebuilt from source so its Go dependencies can be patched ahead of
+# the upstream image. Drop the --replace lines once a Caddy release ships
+# these versions (check with: trivy image --ignore-unfixed ringi-web).
+FROM caddy:2.11.9-builder-alpine AS caddy
+RUN xcaddy build v2.11.9 \
+	--replace golang.org/x/net=golang.org/x/net@v0.65.0 \
+	--replace github.com/klauspost/compress=github.com/klauspost/compress@v1.20.2
+
+FROM caddy:2.11.9-alpine
+# Pick up Alpine security fixes released after the base image was built.
+RUN apk upgrade --no-cache
+COPY --from=caddy /usr/bin/caddy /usr/bin/caddy
 COPY deploy/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/apps/web/dist /srv
 EXPOSE 3000

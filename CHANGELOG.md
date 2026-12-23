@@ -8,7 +8,7 @@ To release, rename `Unreleased` to the version and date (for example
 `## [1.0.0] - 2027-01-15`), commit, and push a `v1.0.0` tag. The release
 workflow publishes the images and drafts the GitHub release from that section.
 
-## [Unreleased]
+## [1.0.0]
 
 The first release (v1): employee and manager self-service, HR administration,
 leave and attendance.
@@ -28,7 +28,14 @@ leave and attendance.
   shows the shift, check-ins and the current time; home is a two-column
   dashboard with requests waiting, leave balances as large figures, the team's
   day and upcoming holidays. A left rail on wide screens and a bottom tab bar on
-  phones replace the top navigation. New type scale, colour roles and dark mode.
+  phones replace the top navigation. Hanken Grotesk for the interface and
+  Newsreader for greetings and large headings.
+- **Themes:** System, Light or Dark, and two colour palettes, Slate (default)
+  and Paper, each in light and dark. The tenant admin sets the organisation's
+  palette; anyone can choose another on their own device.
+- **Approval seals:** each approval on a request's timeline carries the
+  approver's seal, and approving from the inbox stamps the request. Reject and
+  other destructive actions use an outlined red button.
 - **Organisations:** invitation-based sign-up of an organisation and its first
   administrator; companies, branches with time zones and check-in geofences,
   departments, designations, holiday calendars with weekly off days, yearly
@@ -36,6 +43,8 @@ leave and attendance.
 - **Easier sign-in:** the sign-in page asks for the organisation only when it
   can't tell: it uses the organisation's sign-in link (`/login/<identifier>`),
   the subdomain or the server default, and each device remembers the last one.
+  The organisation is named in the page heading, and password fields have
+  Show/Hide.
 - **Holidays for employees:** highlighted in the Attendance calendar, with the
   month's list and upcoming holidays on the home page.
 - **People:** employee records, reporting lines, CSV import, logins and roles
@@ -50,7 +59,10 @@ leave and attendance.
   ledger with HR adjustments; team leave calendar.
 - **Attendance:** shifts (including overnight), rosters, check-in and check-out
   with optional geofence, corrections through approval, and attendance days
-  settled from shifts, leave and holidays.
+  settled from shifts, leave and holidays. Several check-ins a day are
+  supported; breaks between them don't count as worked time. Managers and HR
+  open any day in the team grid to see each check-in, the breaks and any
+  corrections.
 - **Manager and HR views:** home page with your day, waiting approvals and
   who's in today; leave balance and attendance reports with CSV export; admin
   setup guide.

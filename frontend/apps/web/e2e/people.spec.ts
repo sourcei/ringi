@@ -56,3 +56,27 @@ test("an employee updates their profile and asks to change bank details", async 
   await changes.getByRole("button", { name: "Send for approval" }).click();
   await expect(page.getByText(/Sent for approval|already have a pending request/)).toBeVisible();
 });
+
+test("HR imports employees from a CSV file", async ({ page }, info) => {
+  test.skip(info.project.name !== "chromium", "Creates employees; once per run is enough.");
+  const tag = Date.now().toString(36).toUpperCase();
+  const header =
+    "employee_code,first_name,last_name,work_email,date_of_joining,company,branch,department,designation,manager_code,employment_type,phone,date_of_birth,gender\n";
+  const csv =
+    header +
+    `I${tag}1,Ira,Import,ira.${tag.toLowerCase()}@demo.ringi.local,2026-12-01,Demo Company,Bengaluru,,,E001,full_time,,,\n` +
+    `I${tag}2,Ivo,Import,ivo.${tag.toLowerCase()}@demo.ringi.local,2026-12-01,Demo Company,Dubai,,,I${tag}1,full_time,,,\n`;
+  await signIn(page, "admin@demo.ringi.local");
+  await page.goto("/people/import");
+
+  // A broken file imports nothing and says which row is wrong.
+  await page.getByLabel("Or paste CSV").fill(header + `X${tag},No,Date,x.${tag.toLowerCase()}@demo.ringi.local,not-a-date,Demo Company,Bengaluru,,,,full_time,,,\n`);
+  await page.getByRole("button", { name: "Check file" }).click();
+  await expect(page.getByText(/Found 1 problem/)).toBeVisible();
+
+  await page.locator("#import-file").setInputFiles({ name: "people.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await page.getByRole("button", { name: "Check file" }).click();
+  await expect(page.getByText("2 employees are ready to import.")).toBeVisible();
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  await expect(page.getByText("Imported 2 employees.")).toBeVisible();
+});
