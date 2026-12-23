@@ -169,27 +169,18 @@ func (h *Handler) DeleteShiftAssignment(ctx context.Context, r api.DeleteShiftAs
 // Check-ins.
 
 func todayDTO(t Today) api.TodayAttendance {
-	out := api.TodayAttendance{WorkDate: t.WorkDate.API(), TimeZone: t.TimeZone, CheckedIn: t.CheckedIn, Checkins: make([]api.Checkin, 0, len(t.Checkins)),
+	out := api.TodayAttendance{WorkDate: t.WorkDate.API(), TimeZone: t.TimeZone, CheckedIn: t.CheckedIn,
 		ShiftStart: t.ShiftStart, ShiftEnd: t.ShiftEnd, Geofence: api.TodayAttendanceGeofenceNone}
 	if t.Geofence {
 		out.Geofence = api.TodayAttendanceGeofenceRequired
 	}
 	if t.Shift != nil {
-		sh := api.ShiftType{Id: t.Shift.ID, Name: t.Shift.Name, StartTime: clockTime(t.Shift.Start), EndTime: clockTime(t.Shift.End), Overnight: t.Shift.Overnight(),
-			GraceMinutes: t.Shift.Grace, HalfDayMinutes: t.Shift.HalfDay, AbsentMinutes: t.Shift.Absent, Active: true}
+		sh := shiftTypeDTO(t.Shift)
 		out.Shift = &sh
 		w := t.WorkedMinutes
 		out.WorkedMinutes = &w
 	}
-	for _, c := range t.Checkins {
-		var dist *int
-		if c.DistanceM != nil {
-			d := int(*c.DistanceM)
-			dist = &d
-		}
-		out.Checkins = append(out.Checkins, api.Checkin{Id: c.ID, Kind: api.CheckinKind(c.Kind), At: c.At, Source: api.CheckinSource(c.Source),
-			WithinGeofence: c.WithinGeofence, DistanceM: dist})
-	}
+	out.Checkins = checkinsDTO(t.Checkins)
 	if t.OffReason != "" {
 		r := api.TodayAttendanceOffReason(t.OffReason)
 		out.OffReason = &r
@@ -206,6 +197,47 @@ func (h *Handler) GetMyCheckins(ctx context.Context, _ api.GetMyCheckinsRequestO
 		return nil, err
 	}
 	return api.GetMyCheckins200JSONResponse(todayDTO(t)), nil
+}
+
+func shiftTypeDTO(sh *Shift) api.ShiftType {
+	return api.ShiftType{Id: sh.ID, Name: sh.Name, StartTime: clockTime(sh.Start), EndTime: clockTime(sh.End), Overnight: sh.Overnight(),
+		GraceMinutes: sh.Grace, HalfDayMinutes: sh.HalfDay, AbsentMinutes: sh.Absent, Active: true}
+}
+
+func checkinsDTO(rows []store.Checkin) []api.Checkin {
+	out := make([]api.Checkin, 0, len(rows))
+	for _, c := range rows {
+		var dist *int
+		if c.DistanceM != nil {
+			d := int(*c.DistanceM)
+			dist = &d
+		}
+		out = append(out, api.Checkin{Id: c.ID, Kind: api.CheckinKind(c.Kind), At: c.At, Source: api.CheckinSource(c.Source),
+			WithinGeofence: c.WithinGeofence, DistanceM: dist})
+	}
+	return out
+}
+
+// GetAttendanceDayDetail implements api.StrictServerInterface.
+func (h *Handler) GetAttendanceDayDetail(ctx context.Context, r api.GetAttendanceDayDetailRequestObject) (api.GetAttendanceDayDetailResponseObject, error) {
+	d, err := h.svc.DayDetail(ctx, r.Id, civil.FromAPI(r.Date))
+	if err != nil {
+		return nil, err
+	}
+	out := api.GetAttendanceDayDetail200JSONResponse{EmployeeId: d.Person.ID, EmployeeName: d.Person.Name, Date: d.Date.API(), TimeZone: d.TimeZone,
+		ShiftStart: d.ShiftStart, ShiftEnd: d.ShiftEnd, Checkins: checkinsDTO(d.Checkins), Corrections: make([]api.Regularization, 0, len(d.Corrections))}
+	if d.Day != nil {
+		day := dayDTO(*d.Day)
+		out.Day = &day
+	}
+	if d.Shift != nil {
+		sh := shiftTypeDTO(d.Shift)
+		out.Shift = &sh
+	}
+	for _, c := range d.Corrections {
+		out.Corrections = append(out.Corrections, regDTO(c))
+	}
+	return out, nil
 }
 
 func (h *Handler) CheckIn(ctx context.Context, r api.CheckInRequestObject) (api.CheckInResponseObject, error) {

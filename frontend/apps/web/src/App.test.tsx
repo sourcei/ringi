@@ -142,7 +142,7 @@ describe("finding the organisation at sign-in", () => {
       },
     });
     renderApp("/login");
-    expect(await screen.findByText("Acme Ltd")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Sign in to Acme Ltd" })).toBeInTheDocument();
     expect(screen.queryByLabelText(/^Organisation identifier/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Not your organisation?" })).not.toBeInTheDocument();
     const user = userEvent.setup();
@@ -167,7 +167,7 @@ describe("finding the organisation at sign-in", () => {
       },
     });
     renderApp("/login/acme");
-    expect(await screen.findByText("Acme Ltd")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Sign in to Acme Ltd" })).toBeInTheDocument();
     const user = userEvent.setup();
     await user.type(screen.getByLabelText("Email"), "ana@acme.test");
     await user.type(screen.getByLabelText("Password"), "secret-password");
@@ -186,7 +186,7 @@ describe("finding the organisation at sign-in", () => {
           : json({ type: "/problems/not_found", title: "Not found", status: 404, code: "not_found" }, 404, "application/problem+json"),
     });
     renderApp("/login");
-    expect(await screen.findByText("Acme Ltd")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Sign in to Acme Ltd" })).toBeInTheDocument();
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Not your organisation?" }));
     const box = await screen.findByLabelText(/^Organisation identifier/);

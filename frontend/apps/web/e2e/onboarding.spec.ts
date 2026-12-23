@@ -14,11 +14,11 @@ test("a new organisation signs up and starts the setup guide", async ({ page }) 
   await page.getByLabel("Identifier").fill(slug);
   await page.getByLabel("Your full name").fill("Omar Owner");
   await expect(page.getByLabel("Your work email")).toHaveValue(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Create organisation" }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Welcome, Omar Owner" })).toBeVisible();
 

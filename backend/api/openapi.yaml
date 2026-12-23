@@ -22,6 +22,8 @@ tags:
     description: Tenant registration, login and sessions
   - name: org
     description: Companies, branches, departments, designations and holiday calendars
+  - name: organisation
+    description: Organisation-wide settings, such as appearance
   - name: employees
     description: Employees, self-service profile and sensitive data
   - name: approvals
@@ -365,6 +367,44 @@ paths:
                 $ref: '#/components/schemas/Company'
         default:
           $ref: '#/components/responses/Problem'
+  /organisation/appearance:
+    get:
+      tags: [organisation]
+      operationId: getOrganisationAppearance
+      summary: Get the organisation's appearance settings
+      description: Any signed-in user may read them; the session already carries the palette.
+      responses:
+        '200':
+          description: The appearance settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganisationAppearance'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      tags: [organisation]
+      operationId: updateOrganisationAppearance
+      summary: Replace the organisation's appearance settings (tenant admins)
+      description: >
+        Sets the default palette for everyone in the organisation. People can
+        still choose another palette, and light or dark, on their own device.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganisationAppearance'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganisationAppearance'
+        default:
+          $ref: '#/components/responses/Problem'
+
   /companies/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -2301,6 +2341,30 @@ paths:
                   next_cursor: {type: string}
         default:
           $ref: '#/components/responses/Problem'
+  /employees/{id}/attendance/{date}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: date
+        in: path
+        required: true
+        description: The shift date (a night shift's start date)
+        schema: {type: string, format: date}
+    get:
+      tags: [attendance]
+      operationId: getAttendanceDayDetail
+      summary: One person's day in full, with every check-in and check-out
+      description: >
+        The employee, their managers (direct and indirect) and HR can see it;
+        anyone else gets 404. Locations are not returned, only whether each
+        check-in was inside the branch geofence and how far away it was.
+      responses:
+        '200':
+          description: The day
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AttendanceDayDetail'}
+        default:
+          $ref: '#/components/responses/Problem'
   /regularization-requests:
     get:
       tags: [attendance]
@@ -2720,10 +2784,26 @@ components:
       type: string
       enum: [employee, manager, hr_admin, tenant_admin, platform_admin]
 
+    Palette:
+      type: string
+      enum: [slate, paper]
+      description: >
+        Colour palette of the web app. slate is cool grey and navy; paper is
+        warm paper and ink. Both have light and dark versions.
+    OrganisationAppearance:
+      type: object
+      required: [palette]
+      additionalProperties: false
+      properties:
+        palette:
+          $ref: '#/components/schemas/Palette'
     Tenant:
       type: object
-      required: [id, name, slug, time_zone, locale, created_at]
+      required: [id, name, slug, time_zone, locale, palette, created_at]
       properties:
+        palette:
+          $ref: '#/components/schemas/Palette'
+
         id:
           type: string
           format: uuid
@@ -3921,6 +4001,28 @@ components:
           allOf: [{$ref: '#/components/schemas/ClockTime'}]
           description: For a night shift, a check-out earlier than the check-in is on the next day
         reason: {type: string, minLength: 3, maxLength: 1000}
+    AttendanceDayDetail:
+      type: object
+      required: [employee_id, employee_name, date, time_zone, checkins, corrections]
+      properties:
+        employee_id: {type: string, format: uuid}
+        employee_name: {type: string}
+        date: {type: string, format: date}
+        time_zone: {type: string, description: The time zone of the person's branch}
+        day:
+          $ref: '#/components/schemas/AttendanceDay'
+          description: The settled result; absent until the day has been computed
+        shift: {$ref: '#/components/schemas/ShiftType'}
+        shift_start: {type: string, format: date-time}
+        shift_end: {type: string, format: date-time}
+        checkins:
+          type: array
+          description: Every check-in and check-out that counts towards this date, oldest first
+          items: {$ref: '#/components/schemas/Checkin'}
+        corrections:
+          type: array
+          description: Correction requests for this date, newest first
+          items: {$ref: '#/components/schemas/Regularization'}
     Regularization:
       type: object
       required: [id, employee_id, employee_name, date, reason, status, created_at]

@@ -7,6 +7,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { api } from "../api/client";
 import { fieldErrors, problemMessage } from "../api/errors";
 import { AuthLayout } from "../layout/AuthLayout";
+import { PasswordField } from "../layout/PasswordField";
 import { fragmentParam } from "./fragment";
 
 const defaultTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -102,11 +103,10 @@ export function RegisterPage() {
             <legend>{t("register.adminSection")}</legend>
           <TextField label={t("register.fullName")} name="fullName" autoComplete="name" value={form.fullName} onChange={set("fullName")} error={fields["admin.full_name"]} required />
           <TextField label={t("register.email")} hint={t("register.emailFixed")} name="email" type="email" autoComplete="email" value={lookup.data.email} readOnly error={fields["admin.email"]} />
-          <TextField
+          <PasswordField
             label={t("register.password")}
             hint={t("register.passwordHint")}
             name="password"
-            type="password"
             autoComplete="new-password"
             value={form.password}
             onChange={set("password")}

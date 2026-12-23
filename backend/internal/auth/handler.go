@@ -149,7 +149,7 @@ func tokenDTO(p TokenPair, cookieOnly bool) api.TokenPair {
 }
 
 func tenantDTO(t tenant.Tenant) api.Tenant {
-	return api.Tenant{Id: t.ID, Name: t.Name, Slug: t.Slug, TimeZone: t.TimeZone, Locale: t.Locale, CreatedAt: t.CreatedAt}
+	return api.Tenant{Id: t.ID, Name: t.Name, Slug: t.Slug, TimeZone: t.TimeZone, Locale: t.Locale, Palette: api.Palette(t.Palette), CreatedAt: t.CreatedAt}
 }
 
 func userDTO(u User) api.User {

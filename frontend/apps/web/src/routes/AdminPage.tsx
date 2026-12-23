@@ -1,4 +1,5 @@
-import { Button } from "@ringi/ui";
+import { Alert, Button } from "@ringi/ui";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -8,6 +9,8 @@ import { useAuth } from "../auth/AuthProvider";
 import { idempotencyKey, unwrap, useOrgLists } from "../api/query";
 import { OrgList } from "./admin/OrgList";
 import { SetupGuide } from "./admin/SetupGuide";
+import { PalettePicker } from "../layout/PalettePicker";
+import { setOrganisationPalette, type Palette } from "../theme";
 
 const opt = (v: string) => (v === "" ? undefined : v);
 const num = (v: string) => (v === "" ? undefined : Number(v));
@@ -46,6 +49,7 @@ export function AdminPage() {
 
       <SetupGuide />
       <SignInLink />
+      <OrganisationAppearance />
 
       <OrgList
         title={t("org.companies")}
@@ -223,6 +227,50 @@ function SignInLink() {
       <Button variant="secondary" onClick={() => void navigator.clipboard?.writeText(link).then(() => setCopied(true))}>
         {copied ? t("organisations.copied") : t("organisations.copy")}
       </Button>
+    </section>
+  );
+}
+
+/** The organisation's default colours. Only tenant admins can change them. */
+function OrganisationAppearance() {
+  const { t } = useTranslation();
+  const { hasRole } = useAuth();
+  const queryClient = useQueryClient();
+  const canManage = hasRole("tenant_admin");
+  const current = useQuery({
+    queryKey: ["organisation-appearance"],
+    queryFn: () => unwrap(api.GET("/organisation/appearance")),
+    enabled: canManage,
+  });
+  const save = useMutation({
+    mutationFn: (palette: Palette) => unwrap(api.PUT("/organisation/appearance", { body: { palette } })),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["organisation-appearance"], data);
+      setOrganisationPalette(data.palette);
+    },
+  });
+  if (!canManage || !current.data) return null;
+  const value = save.isPending && save.variables ? save.variables : current.data.palette;
+  return (
+    <section aria-labelledby="org-appearance" className="panel">
+      <h2 id="org-appearance" className="section-title">
+        {t("palette.adminTitle")}
+      </h2>
+      <p className="muted">{t("palette.adminHelp")}</p>
+      <PalettePicker<Palette>
+        legend={t("palette.label")}
+        value={value}
+        onChange={(p) => save.mutate(p)}
+        disabled={save.isPending}
+        options={[
+          { value: "slate", preview: "slate", label: t("palette.slate"), hint: t("palette.slateHint") },
+          { value: "paper", preview: "paper", label: t("palette.paper"), hint: t("palette.paperHint") },
+        ]}
+      />
+      <p role="status" className="muted">
+        {save.isSuccess ? t("palette.saved", { name: t(`palette.${save.data.palette}`) }) : null}
+      </p>
+      {save.isError ? <Alert tone="error">{t("palette.failed")}</Alert> : null}
     </section>
   );
 }

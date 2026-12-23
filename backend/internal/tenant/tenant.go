@@ -23,6 +23,7 @@ type Tenant struct {
 	TimeZone  string
 	Locale    string
 	Status    string
+	Palette   string
 	CreatedAt time.Time
 }
 
@@ -90,5 +91,5 @@ func (s *Service) ResolveSlug(ctx context.Context, slug string) (uuid.UUID, erro
 }
 
 func fromRow(r store.Tenant) Tenant {
-	return Tenant{ID: r.ID, Name: r.Name, Slug: r.Slug, TimeZone: r.TimeZone, Locale: r.Locale, Status: r.Status, CreatedAt: r.CreatedAt}
+	return Tenant{ID: r.ID, Name: r.Name, Slug: r.Slug, TimeZone: r.TimeZone, Locale: r.Locale, Status: r.Status, Palette: r.Palette, CreatedAt: r.CreatedAt}
 }

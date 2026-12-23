@@ -564,6 +564,7 @@ type Tenant struct {
 	Status    string
 	CreatedAt time.Time
 	UpdatedAt time.Time
+	Palette   string
 }
 
 type TenantKey struct {

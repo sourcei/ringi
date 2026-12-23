@@ -6,7 +6,8 @@ import { formatLocale } from "../../i18n/formatLocale";
 export function formatMinutes(t: TFunction, minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return t("attendance.duration", { h, m: String(m).padStart(2, "0") });
+  // Non-breaking spaces keep "2 h 05 m" on one line.
+  return t("attendance.duration", { h, m: String(m).padStart(2, "0") }).replace(/ /g, "\u00a0");
 }
 
 /** Time of day of an instant in a time zone, e.g. "09:05". */

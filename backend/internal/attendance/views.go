@@ -4,6 +4,7 @@ import (
 	"context"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -191,4 +192,79 @@ func (s *Service) SummariesFor(ctx context.Context, tx pgx.Tx, employeeIDs []uui
 		out[id] = summarize(days[id])
 	}
 	return out, nil
+}
+
+// DayDetail is one person's day in full: the settled result, the shift, every
+// check-in and check-out that counts towards it, and any correction requests.
+type DayDetail struct {
+	Person      Person
+	Date        civil.Date
+	TimeZone    string
+	Day         *Day
+	Shift       *Shift
+	ShiftStart  *time.Time
+	ShiftEnd    *time.Time
+	Checkins    []store.Checkin
+	Corrections []Regularization
+}
+
+// DayDetail returns one person's day for the employee, their managers or HR.
+// Anyone else gets ErrNotFound, so the endpoint does not reveal who exists.
+func (s *Service) DayDetail(ctx context.Context, employeeID uuid.UUID, date civil.Date) (out DayDetail, err error) {
+	err = s.tx(ctx, func(ctx context.Context, tx pgx.Tx, q *store.Queries, p authz.Principal) error {
+		sc, err := s.people.Scope(ctx, tx, p)
+		if err != nil {
+			return err
+		}
+		if !s.policy.CanSeeAttendance(sc, employeeID) {
+			return ErrNotFound
+		}
+		person, err := s.people.Person(ctx, tx, employeeID)
+		if err != nil {
+			return err
+		}
+		out = DayDetail{Person: person, Date: date, Checkins: []store.Checkin{}, Corrections: []Regularization{}}
+		l, err := s.newLoader(ctx, tx)
+		if err != nil {
+			return err
+		}
+		b, err := l.branch(ctx, person, date.AddDays(-1), date.AddDays(1))
+		if err != nil {
+			return err
+		}
+		out.TimeZone = b.loc.String()
+		shiftOn, err := l.roster(ctx, employeeID, date.AddDays(-1), date.AddDays(1))
+		if err != nil {
+			return err
+		}
+		// Check-ins count towards a date by the same window the daily
+		// computation uses; with no shift, the calendar day.
+		from, to := date.StartIn(b.loc), date.AddDays(1).StartIn(b.loc)
+		if sh := shiftOn(date); sh != nil {
+			from, to = Window(date, b.loc, shiftOn(date.AddDays(-1)), sh, shiftOn(date.AddDays(1)))
+			start, end := sh.Bounds(date, b.loc)
+			out.Shift, out.ShiftStart, out.ShiftEnd = sh, &start, &end
+		}
+		rows, err := q.CheckinsBetween(ctx, store.CheckinsBetweenParams{EmployeeIds: []uuid.UUID{employeeID}, FromAt: from, ToAt: to})
+		if err != nil {
+			return err
+		}
+		out.Checkins = append(out.Checkins, rows...)
+		byPerson, err := s.days(ctx, q, []uuid.UUID{employeeID}, date, date)
+		if err != nil {
+			return err
+		}
+		if d := byPerson[employeeID]; len(d) > 0 {
+			out.Day = &d[0]
+		}
+		regs, err := q.RegularizationsOn(ctx, store.RegularizationsOnParams{EmployeeID: employeeID, WorkDate: date})
+		if err != nil {
+			return err
+		}
+		if len(regs) > 0 {
+			out.Corrections, err = s.regViews(ctx, tx, regs)
+		}
+		return err
+	})
+	return out, err
 }

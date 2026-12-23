@@ -1,5 +1,5 @@
 import type { Schemas } from "@ringi/api-client";
-import { Alert } from "@ringi/ui";
+import { Alert, Tag } from "@ringi/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -16,7 +16,8 @@ import { RequestSummary } from "./approvals/RequestSummary";
 import { requestTypeLabel } from "./approvals/labels";
 import { formatClock, formatMinutes } from "./attendance/format";
 import { HolidayList } from "./HolidayList";
-import { formatDays, todayISO } from "./leave/format";
+import { formatDays, formatSpan, todayISO } from "./leave/format";
+import { leaveTone } from "./leave/tones";
 import { useMyHolidays } from "./useMyHolidays";
 
 export function HomePage() {
@@ -30,6 +31,7 @@ export function HomePage() {
         <div className="home__col">
           <Waiting />
           {leads && <TeamToday />}
+          <MyRequests />
         </div>
         <div className="home__col">
           <MyLeave />
@@ -245,6 +247,55 @@ function MyLeave() {
       <Link className="hx-button hx-button--secondary tile__action" to="/leave">
         {t("home.applyLeave")}
       </Link>
+    </section>
+  );
+}
+
+/**
+ * The employee's own latest requests and where each one stands, so nobody has
+ * to ask whether their leave was approved.
+ */
+function MyRequests() {
+  const { t } = useTranslation();
+  const list = useQuery({
+    queryKey: ["leave", "mine", "recent"],
+    queryFn: () => unwrap(api.GET("/leave-requests", { params: { query: { limit: 4 } } })),
+  });
+  if (!list.isSuccess) return null;
+  const items = list.data.items;
+  return (
+    <section aria-labelledby="home-requests" className="tile tile--requests">
+      <header className="tile__head">
+        <h2 id="home-requests" className="tile__title">
+          {t("home.requestsTitle")}
+        </h2>
+      </header>
+      {items.length === 0 ? (
+        <p className="muted tile__empty">{t("home.requestsEmpty")}</p>
+      ) : (
+        <ul className="myreq">
+          {items.map((r) => (
+            <li key={r.id} className="myreq__item">
+              <span className="myreq__text">
+                {r.approval_id ? (
+                  <Link to={`/approvals/${r.approval_id}`} className="myreq__what">
+                    {r.leave_type_name}
+                  </Link>
+                ) : (
+                  <span className="myreq__what">{r.leave_type_name}</span>
+                )}
+                <span className="myreq__when">
+                  {formatSpan(t, r)}, {formatDays(t, r.days)}
+                </span>
+              </span>
+              <Tag tone={leaveTone[r.status]}>{t(`leave.status.${r.status}`)}</Tag>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="tile__foot">
+        <Link to="/leave">{t("home.requestsAll")}</Link>
+      </p>
     </section>
   );
 }

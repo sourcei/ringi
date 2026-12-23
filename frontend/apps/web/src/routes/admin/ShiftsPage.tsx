@@ -182,7 +182,7 @@ function ShiftForm({ shift, onDone }: { shift?: Shift; onDone: () => void }) {
           {t("common.cancel")}
         </Button>
         {shift && !shift.is_default && (
-          <Button type="button" variant="ghost" busy={archive.isPending} onClick={() => archive.mutate()}>
+          <Button type="button" variant="danger" busy={archive.isPending} onClick={() => archive.mutate()}>
             {t("common.archiveNamed", { name: shift.name })}
           </Button>
         )}

@@ -38,8 +38,8 @@ describe("bulk approve", () => {
     renderAt("/inbox");
     const bulk = await screen.findByRole("button", { name: "Approve selected" });
     expect(bulk).toBeDisabled();
-    await user.click(screen.getByRole("checkbox", { name: "Select Leave request from Ana Test" }));
-    await user.click(screen.getByRole("checkbox", { name: "Select Leave request from Bo Test" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select leave request from Ana Test" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select leave request from Bo Test" }));
     await user.click(screen.getByRole("button", { name: "Approve 2 requests" }));
     await vi.waitFor(() => expect(sent).toEqual({ task_ids: ["t1", "t2"] }));
     expect(await screen.findByText(/Approved 1 request\./)).toBeInTheDocument();

@@ -1,49 +1,65 @@
-@import "@fontsource-variable/anek-latin/wdth.css";
+@import "@fontsource-variable/hanken-grotesk/index.css";
+@import "@fontsource-variable/newsreader/opsz.css";
 
 /* Ringi design tokens.
-   The working day is the subject: ink carries text and actions, vermilion
-   marks "now" (the current-time line, today) and is never used for text,
-   green means in / approved, amber means waiting, plum marks holidays.
-   One family, Anek Latin, used at three widths: wide for display, normal
-   for reading, narrow for times and figures. */
+   Two palettes share one system. Slate (the default) is cool grey and navy
+   ink; Paper is warm paper and ink, matching the website. An organisation
+   picks its default and each person can choose another on their own device
+   (<html data-palette="slate|paper">).
+   In both, one red, the seal, carries meaning: errors and destructive actions,
+   the "now" line, unread counts and approval seals. It is never decoration.
+   Green means in or approved, amber means waiting, plum marks holidays.
+   Two typefaces: Hanken Grotesk for everything you read and touch, with
+   tabular figures for times and balances; Newsreader for the few display
+   moments (greetings, page titles, big figures).
+   Light and dark share one block through light-dark(). The theme follows the
+   device unless <html data-theme="light|dark"> overrides it. */
 :root {
-  --hx-chalk: #eceef1;
-  --hx-surface: #ffffff;
-  --hx-surface-2: #f5f6f8;
-  --hx-ink: #151826;
-  --hx-moss: #5c6273;
-  --hx-line: #dadde4;
-  --hx-line-strong: #b9bdc8;
+  color-scheme: light dark;
+}
+/* Palettes also apply to any element, so a picker can preview them. */
+:root,
+[data-palette="slate"] {
+  /* Slate */
+  --hx-chalk: light-dark(#eceef1, #0e1016);
+  --hx-surface: light-dark(#ffffff, #161922);
+  --hx-surface-2: light-dark(#f5f6f8, #1b1f2a);
+  --hx-ink: light-dark(#151826, #e9ebf1);
+  --hx-moss: light-dark(#5c6273, #9097a8);
+  --hx-line: light-dark(#dadde4, #272b37);
+  --hx-line-strong: light-dark(#b9bdc8, #3a3f4f);
 
-  --hx-action: #151826;
-  --hx-action-hover: #2b3046;
-  --hx-on-action: #ffffff;
+  --hx-action: light-dark(#151826, #e9ebf1);
+  --hx-action-hover: light-dark(#2b3046, #ffffff);
+  --hx-on-action: light-dark(#ffffff, #0e1016);
 
-  --hx-green: #0e7a56;
-  --hx-green-strong: #0a5e42;
-  --hx-on-green: #ffffff;
-  --hx-green-tint: #ddf1e8;
-  --hx-success-tint: #ddf1e8;
+  --hx-green: light-dark(#0e7a56, #3cc48e);
+  --hx-green-strong: light-dark(#0a5e42, #6fd8ae);
+  --hx-on-green: light-dark(#ffffff, #06140e);
+  --hx-green-tint: light-dark(#ddf1e8, #10291f);
 
-  --hx-now: #ff4f1f;
-  --hx-marigold: var(--hx-now); /* legacy name: "now / today" marker */
+  --hx-seal: light-dark(#c43828, #e0614d);
+  --hx-on-seal: light-dark(#ffffff, #1a0b08);
+  --hx-seal-tint: light-dark(#f8e5e2, #2c171a);
 
-  --hx-amber: #9a5a00;
-  --hx-amber-tint: #fff0d6;
-  --hx-danger: #b42335;
-  --hx-danger-tint: #fbe9eb;
-  --hx-holiday: #6b3d7d;
-  --hx-holiday-tint: #f1e8f4;
+  --hx-amber: light-dark(#9a5a00, #f2b35a);
+  --hx-amber-tint: light-dark(#fff0d6, #2b2111);
+  --hx-holiday: light-dark(#6b3d7d, #d9b8e6);
+  --hx-holiday-tint: light-dark(#f1e8f4, #2b2031);
 
-  /* The dark "day" panel: the ribbon and the sign-in clock live on it. */
-  --hx-night: #151826;
+  /* The ink "day" panel: the shift ribbon and sign-in clock live on it. */
+  --hx-night: light-dark(#151826, #1b1f2d);
   --hx-on-night: #eef0f6;
   --hx-on-night-dim: #8b91a5;
-  --hx-night-line: #2c3145;
+  --hx-night-line: light-dark(#2c3145, #30364b);
 
-  --hx-font: "Anek Latin Variable", system-ui, sans-serif;
-  --hx-wide: 125%;
-  --hx-narrow: 75%;
+}
+:root {
+  --hx-font: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --hx-display: "Newsreader Variable", Georgia, serif;
+  /* Legacy width tokens from the previous single-family design. */
+  --hx-wide: 100%;
+  --hx-narrow: 100%;
   /* Major-third scale. */
   --hx-text-xs: 0.8125rem;
   --hx-text-sm: 1rem;
@@ -51,42 +67,57 @@
   --hx-text-lg: 1.5625rem;
   --hx-text-xl: 1.953rem;
   --hx-text-2xl: 2.441rem;
-  --hx-text-display: clamp(2.25rem, 3.2vw + 1.2rem, 3.8rem);
+  --hx-text-display: clamp(2.25rem, 3.2vw + 1.2rem, 3.6rem);
 
-  --hx-radius-control: 12px;
-  --hx-radius-panel: 22px;
+  --hx-radius-control: 10px;
+  --hx-radius-panel: 16px;
   --hx-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+[data-palette="paper"] {
+  --hx-chalk: light-dark(#f5f3ee, #121110);
+  --hx-surface: light-dark(#fffefb, #1b1a18);
+  --hx-surface-2: light-dark(#f0ede6, #232120);
+  --hx-ink: light-dark(#1a1918, #ede9e2);
+  --hx-moss: light-dark(#6b6862, #a29c92);
+  --hx-line: light-dark(#e4e0d7, #2d2b28);
+  --hx-line-strong: light-dark(#cdc8bd, #45413c);
+
+  --hx-action: light-dark(#1a1918, #ede9e2);
+  --hx-action-hover: light-dark(#34312d, #ffffff);
+  --hx-on-action: light-dark(#fffefb, #121110);
+
+  --hx-green: light-dark(#2d7a4c, #6cc290);
+  --hx-green-strong: light-dark(#225e3a, #92d6ad);
+  --hx-on-green: light-dark(#ffffff, #0c1a11);
+  --hx-green-tint: light-dark(#e3efe5, #16281c);
+
+  --hx-seal-tint: light-dark(#f8e6e1, #2e1814);
+
+  --hx-amber: light-dark(#93570a, #e6b25e);
+  --hx-amber-tint: light-dark(#f8ecd5, #2b2214);
+  --hx-holiday: light-dark(#74437f, #d6b3df);
+  --hx-holiday-tint: light-dark(#f1e7f2, #2a2030);
+
+  --hx-night: light-dark(#1d1b19, #1f1d1b);
+  --hx-on-night: #f3efe8;
+  --hx-on-night-dim: light-dark(#a19b91, #9a948a);
+  --hx-night-line: #36332f;
+}
+/* Shared meanings, the same in both palettes. Declared wherever a palette is,
+   so they resolve against that palette's colours. */
+:root,
+[data-palette] {
+  --hx-success-tint: var(--hx-green-tint);
+  --hx-danger: var(--hx-seal);
+  --hx-danger-tint: var(--hx-seal-tint);
+  --hx-now: var(--hx-seal);
+  --hx-marigold: var(--hx-seal); /* legacy name for "now / today" */
+}
+:root[data-theme="light"] {
   color-scheme: light;
 }
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --hx-chalk: #0e1016;
-    --hx-surface: #161922;
-    --hx-surface-2: #1b1f2a;
-    --hx-ink: #e9ebf1;
-    --hx-moss: #9097a8;
-    --hx-line: #272b37;
-    --hx-line-strong: #3a3f4f;
-    --hx-action: #e9ebf1;
-    --hx-action-hover: #ffffff;
-    --hx-on-action: #0e1016;
-    --hx-green: #3cc48e;
-    --hx-green-strong: #6fd8ae;
-    --hx-on-green: #06140e;
-    --hx-green-tint: #10291f;
-    --hx-success-tint: #10291f;
-    --hx-now: #ff6a3d;
-    --hx-amber: #f2b35a;
-    --hx-amber-tint: #2b2111;
-    --hx-danger: #ff7a86;
-    --hx-danger-tint: #2b1418;
-    --hx-holiday: #d9b8e6;
-    --hx-holiday-tint: #2b2031;
-    --hx-night: #1b1f2d;
-    --hx-night-line: #30364b;
-    color-scheme: dark;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 *,
@@ -185,6 +216,17 @@ a:hover {
   color: var(--hx-ink);
   background: var(--hx-surface-2);
 }
+/* Destructive actions (reject, revoke, archive): outlined in the seal, never
+   filled, so they cannot be mistaken for the main action. */
+.hx-button--danger {
+  background: var(--hx-surface);
+  color: var(--hx-seal);
+  border-color: color-mix(in srgb, var(--hx-seal) 45%, var(--hx-line));
+}
+.hx-button--danger:hover:not(:disabled) {
+  background: var(--hx-seal-tint);
+  border-color: var(--hx-seal);
+}
 .hx-button[aria-busy="true"] {
   cursor: progress;
 }
@@ -225,6 +267,21 @@ a:hover {
 }
 .hx-field__input[aria-invalid="true"] {
   border-color: var(--hx-danger);
+}
+.hx-field__control {
+  position: relative;
+  display: grid;
+}
+.hx-field__control .hx-field__input {
+  padding-right: 4.75rem;
+}
+.hx-field__trailing {
+  position: absolute;
+  top: 0;
+  right: 0.3rem;
+  bottom: 0;
+  display: flex;
+  align-items: center;
 }
 .hx-field__error,
 .hx-field__hint {
@@ -292,7 +349,6 @@ a:hover {
 }
 .hx-week__num {
   font-size: var(--hx-text-xl);
-  font-stretch: var(--hx-narrow);
   font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;

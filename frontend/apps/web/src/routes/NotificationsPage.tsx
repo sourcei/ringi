@@ -8,7 +8,7 @@ import { api } from "../api/client";
 import { problemMessage } from "../api/errors";
 import { unwrap } from "../api/query";
 import { formatDateTime } from "../i18n/format";
-import { requestTypeLabel } from "./approvals/labels";
+import { requestTypeInline } from "./approvals/labels";
 import { disablePush, enablePush, pushState, type PushState } from "../pwa/push";
 
 const KINDS = ["approval.task_assigned", "approval.escalated", "approval.delegated", "approval.approved", "approval.rejected", "leave.cancelled"] as const;
@@ -18,7 +18,7 @@ const isKind = (k: string): k is Kind => (KINDS as readonly string[]).includes(k
 export function NotificationText({ n }: { n: Schemas["Notification"] }) {
   const { t } = useTranslation();
   if (!isKind(n.kind)) return <>{n.kind}</>;
-  return <>{t(`notifications.kind.${n.kind}`, { name: n.data.employee_name, type: requestTypeLabel(t, n.data.request_type ?? "") })}</>;
+  return <>{t(`notifications.kind.${n.kind}`, { name: n.data.employee_name, type: requestTypeInline(t, n.data.request_type ?? "") })}</>;
 }
 
 export function NotificationsPage() {

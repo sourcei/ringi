@@ -1,7 +1,7 @@
 import type { Schemas } from "@ringi/api-client";
 import { Alert, Button, SelectField, Tag, TextAreaField, TextField } from "@ringi/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
@@ -9,7 +9,9 @@ import { api } from "../../api/client";
 import { problemMessage } from "../../api/errors";
 import { idempotencyKey, unwrap } from "../../api/query";
 import { formatDateTime } from "../../i18n/format";
-import { requestTypeLabel } from "./labels";
+import { useAuth } from "../../auth/AuthProvider";
+import { Hanko } from "../../layout/Hanko";
+import { requestTypeInline, requestTypeLabel } from "./labels";
 import { RequestSummary } from "./RequestSummary";
 
 export function InboxPage() {
@@ -109,9 +111,20 @@ function InboxItem({ task, selectable, selected, onSelect }: ItemProps) {
   };
   const headers = () => ({ "Idempotency-Key": idempotencyKey() });
   const path = { params: { path: { id: task.id } } };
+  const { session } = useAuth();
+  // After approving, the card shows the approver's seal for a moment before
+  // it leaves the inbox, so the decision is visibly recorded.
+  const [stamped, setStamped] = useState(false);
+  useEffect(() => {
+    if (!stamped) return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const id = window.setTimeout(done, reduced ? 600 : 1100);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stamped]);
   const approve = useMutation({
     mutationFn: () => unwrap(api.POST("/approval-tasks/{id}/approve", { ...path, params: { ...path.params, header: headers() }, body: {} })),
-    onSuccess: done,
+    onSuccess: () => setStamped(true),
   });
   const reject = useMutation({
     mutationFn: () => unwrap(api.POST("/approval-tasks/{id}/reject", { ...path, params: { ...path.params, header: headers() }, body: { comment } })),
@@ -124,13 +137,19 @@ function InboxItem({ task, selectable, selected, onSelect }: ItemProps) {
   });
   const error = approve.error ?? reject.error ?? hand.error;
   return (
-    <li className={selected ? "request is-selected" : "request"}>
+    <li className={["request", selected ? "is-selected" : "", stamped ? "is-stamped" : ""].filter(Boolean).join(" ")}>
+      {stamped && (
+        <div className="request__stamp" role="status">
+          <Hanko name={session?.user.full_name ?? ""} size="lg" stamp />
+          <span className="request__stamp-label">{t("approvals.approvedStamp")}</span>
+        </div>
+      )}
       <div className="request__head">
         {selectable && (
           <input
             type="checkbox"
             className="hx-check__box request__pick"
-            aria-label={t("approvals.selectTask", { name: task.employee_name, type: requestTypeLabel(t, task.request_type) })}
+            aria-label={t("approvals.selectTask", { name: task.employee_name, type: requestTypeInline(t, task.request_type) })}
             checked={selected}
             onChange={(e) => onSelect(e.target.checked)}
           />
@@ -160,7 +179,7 @@ function InboxItem({ task, selectable, selected, onSelect }: ItemProps) {
         >
           <TextAreaField label={t("approvals.reason")} value={comment} onChange={(e) => setComment(e.target.value)} required rows={2} />
           <div className="form__actions">
-            <Button type="submit" busy={reject.isPending} disabled={comment.trim() === ""}>
+            <Button type="submit" variant="danger" busy={reject.isPending} disabled={comment.trim() === ""}>
               {t("approvals.confirmReject")}
             </Button>
             <Button variant="ghost" type="button" onClick={() => setMode("idle")}>
@@ -188,12 +207,12 @@ function InboxItem({ task, selectable, selected, onSelect }: ItemProps) {
           </div>
         </form>
       )}
-      {mode === "idle" && (
+      {mode === "idle" && !stamped && (
         <div className="form__actions">
           <Button busy={approve.isPending} onClick={() => approve.mutate()}>
             {t("approvals.approve")}
           </Button>
-          <Button variant="secondary" onClick={() => setMode("reject")}>
+          <Button variant="danger" onClick={() => setMode("reject")}>
             {t("approvals.reject")}
           </Button>
           <Button variant="ghost" onClick={() => setMode("delegate")}>

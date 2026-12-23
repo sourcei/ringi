@@ -10,13 +10,13 @@ export const demoPassword = process.env.RINGI_DEMO_PASSWORD ?? "ringi-demo-passw
 export async function signIn(page: Page, email: string, password = demoPassword, organisation = "demo") {
   await page.goto("/login");
   const box = page.getByLabel("Organisation identifier");
-  const known = page.getByText("Signing in to");
+  const known = page.getByRole("heading", { name: /^Sign in to / });
   await expect(box.or(known)).toBeVisible();
   if (await box.isVisible()) {
     await box.fill(organisation);
   }
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: /^Welcome/ })).toBeVisible();
 }

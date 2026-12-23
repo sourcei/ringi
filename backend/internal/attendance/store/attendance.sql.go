@@ -321,6 +321,51 @@ func (q *Queries) ListRegularizations(ctx context.Context, arg ListRegularizatio
 	return items, nil
 }
 
+const regularizationsOn = `-- name: RegularizationsOn :many
+SELECT id, tenant_id, employee_id, work_date, check_in_at, check_out_at, reason, status, decision_note, decided_by, decided_at, created_at, updated_at FROM regularization_requests
+WHERE employee_id = $1 AND work_date = $2
+ORDER BY created_at DESC, id DESC
+`
+
+type RegularizationsOnParams struct {
+	EmployeeID uuid.UUID
+	WorkDate   civil.Date
+}
+
+func (q *Queries) RegularizationsOn(ctx context.Context, arg RegularizationsOnParams) ([]RegularizationRequest, error) {
+	rows, err := q.db.Query(ctx, regularizationsOn, arg.EmployeeID, arg.WorkDate)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RegularizationRequest{}
+	for rows.Next() {
+		var i RegularizationRequest
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.EmployeeID,
+			&i.WorkDate,
+			&i.CheckInAt,
+			&i.CheckOutAt,
+			&i.Reason,
+			&i.Status,
+			&i.DecisionNote,
+			&i.DecidedBy,
+			&i.DecidedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const regularizedDays = `-- name: RegularizedDays :many
 SELECT DISTINCT employee_id, work_date FROM regularization_requests
 WHERE status = 'approved' AND employee_id = ANY($1::uuid[])

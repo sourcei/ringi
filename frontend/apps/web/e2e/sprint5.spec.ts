@@ -40,7 +40,7 @@ test("a manager approves several requests at once", async ({ page, request }) =>
 
   await page.getByRole("link", { name: "Inbox", exact: true }).first().click();
   for (const p of people) {
-    await page.getByRole("checkbox", { name: `Select Leave request from ${p.name}` }).first().check();
+    await page.getByRole("checkbox", { name: `Select leave request from ${p.name}` }).first().check();
   }
   await page.getByRole("button", { name: /^Approve \d+ requests$/ }).click();
   await expect(page.getByText(/Approved \d+ requests?\./)).toBeVisible();

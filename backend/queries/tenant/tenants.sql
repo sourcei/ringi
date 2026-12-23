@@ -11,3 +11,8 @@ SELECT * FROM tenants WHERE id = @id;
 SELECT r.id::uuid AS id
 FROM (SELECT resolve_tenant_slug(@slug::text) AS id) AS r
 WHERE r.id IS NOT NULL;
+
+-- name: UpdateTenantPalette :one
+UPDATE tenants SET palette = @palette, updated_at = @now
+WHERE id = @id
+RETURNING *;

@@ -270,7 +270,10 @@ importers:
 
   packages/ui:
     dependencies:
-      '@fontsource-variable/anek-latin':
+      '@fontsource-variable/hanken-grotesk':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/newsreader':
         specifier: ^5.3.1
         version: 5.3.1
     devDependencies:
@@ -429,8 +432,11 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@fontsource-variable/anek-latin@5.3.1':
-    resolution: {integrity: sha512-lDmFd9E4p4hd9d7gB/2MTGTHrXElLiT/uJQ/tVaBCGjA7A95l00i3DusqIStikvd+f7+J3cvwIMEwa1JXT51Yw==}
+  '@fontsource-variable/hanken-grotesk@5.3.1':
+    resolution: {integrity: sha512-ySeVPck2WO9F12RQchVM102SIfKWVR7mnP0cMBMO9XN2hKduqluDJkZ3mCVKRcWP9YaZj4ZZ9gKNitzGc9izFA==}
+
+  '@fontsource-variable/newsreader@5.3.1':
+    resolution: {integrity: sha512-4Q0C5ZKVhL2s6H89ZGsbqdSkA7mc4mcbjw1281TLggSU5ukNrCmF4Ut+4FQmirV/uXzqJ8bw68oe6xRs+tDf3A==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -1842,7 +1848,9 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@fontsource-variable/anek-latin@5.3.1': {}
+  '@fontsource-variable/hanken-grotesk@5.3.1': {}
+
+  '@fontsource-variable/newsreader@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

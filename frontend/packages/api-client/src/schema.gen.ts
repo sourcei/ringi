@@ -209,6 +209,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/organisation/appearance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the organisation's appearance settings
+         * @description Any signed-in user may read them; the session already carries the palette.
+         */
+        get: operations["getOrganisationAppearance"];
+        /**
+         * Replace the organisation's appearance settings (tenant admins)
+         * @description Sets the default palette for everyone in the organisation. People can still choose another palette, and light or dark, on their own device.
+         */
+        put: operations["updateOrganisationAppearance"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{id}": {
         parameters: {
             query?: never;
@@ -1421,6 +1445,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/employees/{id}/attendance/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                /** @description The shift date (a night shift's start date) */
+                date: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * One person's day in full, with every check-in and check-out
+         * @description The employee, their managers (direct and indirect) and HR can see it; anyone else gets 404. Locations are not returned, only whether each check-in was inside the branch geofence and how far away it was.
+         */
+        get: operations["getAttendanceDayDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/regularization-requests": {
         parameters: {
             query?: never;
@@ -1662,7 +1710,16 @@ export interface components {
         };
         /** @enum {string} */
         Role: "employee" | "manager" | "hr_admin" | "tenant_admin" | "platform_admin";
+        /**
+         * @description Colour palette of the web app. slate is cool grey and navy; paper is warm paper and ink. Both have light and dark versions.
+         * @enum {string}
+         */
+        Palette: "slate" | "paper";
+        OrganisationAppearance: {
+            palette: components["schemas"]["Palette"];
+        };
         Tenant: {
+            palette: components["schemas"]["Palette"];
             /** Format: uuid */
             id: string;
             name: string;
@@ -2704,6 +2761,26 @@ export interface components {
             check_out_time?: components["schemas"]["ClockTime"];
             reason: string;
         };
+        AttendanceDayDetail: {
+            /** Format: uuid */
+            employee_id: string;
+            employee_name: string;
+            /** Format: date */
+            date: string;
+            /** @description The time zone of the person's branch */
+            time_zone: string;
+            /** @description The settled result; absent until the day has been computed */
+            day?: components["schemas"]["AttendanceDay"];
+            shift?: components["schemas"]["ShiftType"];
+            /** Format: date-time */
+            shift_start?: string;
+            /** Format: date-time */
+            shift_end?: string;
+            /** @description Every check-in and check-out that counts towards this date, oldest first */
+            checkins: components["schemas"]["Checkin"][];
+            /** @description Correction requests for this date, newest first */
+            corrections: components["schemas"]["Regularization"][];
+        };
         Regularization: {
             /** Format: uuid */
             id: string;
@@ -3177,6 +3254,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Company"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getOrganisationAppearance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The appearance settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganisationAppearance"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateOrganisationAppearance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganisationAppearance"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganisationAppearance"];
                 };
             };
             default: components["responses"]["Problem"];
@@ -5615,6 +5738,31 @@ export interface operations {
                         items: components["schemas"]["PersonAttendance"][];
                         next_cursor?: string;
                     };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getAttendanceDayDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                /** @description The shift date (a night shift's start date) */
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The day */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceDayDetail"];
                 };
             };
             default: components["responses"]["Problem"];

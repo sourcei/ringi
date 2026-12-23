@@ -15,6 +15,8 @@ import { useMyHolidays } from "../useMyHolidays";
 import { leaveTone } from "../leave/tones";
 import { todayISO } from "../leave/format";
 import { AttendanceTabs } from "./AttendanceTabs";
+import { DayLog } from "./DayLog";
+import { useAttendanceDay } from "./useAttendanceDay";
 import { STATUSES, formatClock, formatMinutes, iso, monthWeeks } from "./format";
 import { locate } from "./geo";
 
@@ -302,8 +304,23 @@ function DayDetail({ date, day, tz }: { date: string; day?: Day; tz: string }) {
       ) : (
         <p className="muted">{t("attendance.notComputed")}</p>
       )}
+      <MyDayLog date={date} />
       {(!day || ["absent", "half_day", "late", "present"].includes(day.status)) && <CorrectionForm date={date} />}
     </div>
+  );
+}
+
+/** Every check-in and check-out of one of the employee's own days. */
+function MyDayLog({ date }: { date: string }) {
+  const { t } = useTranslation();
+  const me = useQuery({ queryKey: ["me"], queryFn: () => unwrap(api.GET("/me")), retry: false });
+  const q = useAttendanceDay(me.data?.employee.id, date);
+  if (!q.data) return null;
+  return (
+    <>
+      <h4 className="correction__title">{t("attendance.checkinsTitle")}</h4>
+      <DayLog checkins={q.data.checkins} timeZone={q.data.time_zone} date={q.data.date} />
+    </>
   );
 }
 

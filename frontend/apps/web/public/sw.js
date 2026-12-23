@@ -2,7 +2,7 @@
 // Hand-written and dependency-free. API responses are never cached: they are
 // per-user and per-tenant, and a shared device must not show stale data from
 // someone else.
-const VERSION = "v1";
+const VERSION = "v3";
 const SHELL = `ringi-shell-${VERSION}`;
 const ASSETS = `ringi-assets-${VERSION}`;
 
@@ -10,7 +10,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(SHELL)
-      .then((c) => c.addAll(["/", "/manifest.webmanifest", "/favicon.svg", "/icons/icon-192.png"]))
+      .then((c) => c.addAll(["/", "/theme.js", "/manifest.webmanifest", "/favicon.svg", "/icons/icon-192.png"]))
       .then(() => self.skipWaiting()),
   );
 });

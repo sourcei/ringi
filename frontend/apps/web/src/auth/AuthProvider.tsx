@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { api, refreshTokens, setSessionLostHandler, storeTokens } from "../api/client";
 import { tokenStore } from "./tokenStore";
 import { disablePush } from "../pwa/push";
+import { setOrganisationPalette } from "../theme";
 
 type Status = "loading" | "anonymous" | "authenticated";
 
@@ -41,6 +42,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus("anonymous");
     queryClient.clear();
   }, [queryClient]);
+
+  // Follow the organisation's default palette, unless this device chose another.
+  const orgPalette = session?.tenant.palette;
+  useEffect(() => {
+    if (orgPalette) setOrganisationPalette(orgPalette);
+  }, [orgPalette]);
 
   useEffect(() => {
     setSessionLostHandler(reset);

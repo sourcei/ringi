@@ -126,6 +126,7 @@ function ApplyForm() {
       </h2>
       <form
         noValidate
+        className="form form--narrow"
         onSubmit={(e: FormEvent) => {
           e.preventDefault();
           apply.mutate();

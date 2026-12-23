@@ -11,6 +11,7 @@ import { formatDateTime } from "../../i18n/format";
 import { requestTypeLabel } from "./labels";
 import { RequestSummary } from "./RequestSummary";
 import { StepLabel } from "./StepLabel";
+import { Hanko } from "../../layout/Hanko";
 
 const approvalTone = { pending: "warning", approved: "positive", rejected: "negative", cancelled: "neutral" } as const;
 const taskTone = { pending: "warning", approved: "positive", rejected: "negative", delegated: "neutral", escalated: "neutral", closed: "neutral" } as const;
@@ -32,16 +33,35 @@ export function ApprovalPage() {
         <RequestSummary type={a.request_type} summary={a.summary} />
       </p>
       <p>
-        <Tag tone={approvalTone[a.status]}>{t(`approvals.status.${a.status}`)}</Tag>{" "}
-        <span className="muted">{t("changes.submittedAt", { when: formatDateTime(a.created_at) })}</span>
+        <Tag tone={approvalTone[a.status]}>{t(`approvals.status.${a.status}`)}</Tag>
       </p>
       <ol className="timeline">
+        <li className="timeline__step timeline__step--approved">
+          <span className="timeline__marker">
+            <Hanko name={a.employee_name} />
+          </span>
+          <p className="timeline__label">{t("approvals.requestedBy", { name: a.employee_name })}</p>
+          <p className="muted timeline__when">{formatDateTime(a.created_at)}</p>
+        </li>
         {a.steps.map((step, i) => {
           const n = i + 1;
           const tasks = a.tasks.filter((task) => task.step === n);
-          const state = a.status !== "pending" ? "done" : n < a.current_step ? "done" : n === a.current_step ? "current" : "later";
+          const approvedBy = tasks.find((task) => task.status === "approved");
+          const rejected = tasks.some((task) => task.status === "rejected");
+          const state = approvedBy
+            ? "approved"
+            : rejected
+              ? "rejected"
+              : a.status === "pending" && n === a.current_step
+                ? "current"
+                : a.status === "pending"
+                  ? "later"
+                  : "skipped";
           return (
             <li key={n} className={`timeline__step timeline__step--${state}`}>
+              <span className="timeline__marker">
+                {approvedBy ? <Hanko name={approvedBy.assignee_name} /> : state === "rejected" ? <RejectedMark /> : null}
+              </span>
               <p className="timeline__label">
                 <StepLabel step={step} />
               </p>
@@ -68,5 +88,13 @@ function TaskLine({ task }: { task: Schemas["ApprovalTask"] }) {
       {task.decided_at && <span className="muted"> {formatDateTime(task.decided_at)}</span>}
       {task.comment && <q className="timeline__comment">{task.comment}</q>}
     </li>
+  );
+}
+
+function RejectedMark() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
   );
 }

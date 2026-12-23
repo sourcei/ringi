@@ -8,6 +8,7 @@ import { api } from "../../api/client";
 import { fieldErrors, problemMessage } from "../../api/errors";
 import { idempotencyKey, unwrap } from "../../api/query";
 import { formatDate, formatDateTime } from "../../i18n/format";
+import { AppearanceSettings } from "../../layout/AppearanceSettings";
 import { BankFields, IdFields, MaskedSensitive, type BankValue, type IdValue } from "../people/SensitiveSummary";
 
 type Contacts = Schemas["Contacts"];
@@ -68,6 +69,13 @@ export function ProfilePage() {
         <p className="muted">{t("profile.sensitiveNote")}</p>
         <MaskedSensitive info={sensitive} />
         <ChangeRequests />
+      </section>
+
+      <section aria-labelledby="appearance-title" className="panel">
+        <h2 id="appearance-title" className="section-title">
+          {t("theme.title")}
+        </h2>
+        <AppearanceSettings />
       </section>
     </article>
   );

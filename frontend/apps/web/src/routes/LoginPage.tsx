@@ -9,6 +9,7 @@ import { problemMessage } from "../api/errors";
 import { useAuth } from "../auth/AuthProvider";
 import { forgetOrg, rememberOrg, rememberedOrg } from "../auth/rememberedOrg";
 import { AuthLayout } from "../layout/AuthLayout";
+import { PasswordField } from "../layout/PasswordField";
 import { LiveDay } from "../layout/LiveDay";
 
 export function LoginPage() {
@@ -72,33 +73,30 @@ export function LoginPage() {
     <AuthLayout
       aside={<LiveDay />}
     >
-        <h1 className="auth__title">{t("login.title")}</h1>
+        <h1 className={known && !known.implied ? "auth__title auth__title--tight" : "auth__title"}>
+          {known ? t("login.titleOrg", { name: known.name }) : t("login.title")}
+        </h1>
+        {known && !known.implied && (
+          <p className="auth__org-switch">
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => {
+                forgetOrg();
+                setTenant("");
+                setCandidate("");
+                setAsking(true);
+              }}
+            >
+              {t("login.changeOrg")}
+            </button>
+          </p>
+        )}
         {state?.registered && !error ? <Alert tone="success">{t("register.success")}</Alert> : null}
         {state?.passwordSet && !error ? <Alert tone="success">{t("setPassword.done")}</Alert> : null}
         {error ? <Alert tone="error">{error}</Alert> : null}
         <form onSubmit={onSubmit} noValidate>
-          {known ? (
-            <p className="signin-org">
-              {t("login.signingInTo")} <strong>{known.name}</strong>
-              {!known.implied && (
-                <>
-                  {" "}
-                  <button
-                    type="button"
-                    className="link-button"
-                    onClick={() => {
-                      forgetOrg();
-                      setTenant("");
-                      setCandidate("");
-                      setAsking(true);
-                    }}
-                  >
-                    {t("login.changeOrg")}
-                  </button>
-                </>
-              )}
-            </p>
-          ) : askForOrg ? (
+          {!known && askForOrg ? (
             <TextField
               label={t("login.tenant")}
               hint={t("login.tenantHint")}
@@ -118,10 +116,9 @@ export function LoginPage() {
             onChange={(e) => setEmail(e.target.value)}
             required
           />
-          <TextField
+          <PasswordField
             label={t("login.password")}
             name="password"
-            type="password"
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}

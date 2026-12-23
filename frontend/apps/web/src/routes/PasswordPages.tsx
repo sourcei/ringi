@@ -7,6 +7,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { api } from "../api/client";
 import { fieldErrors, problemMessage } from "../api/errors";
 import { AuthLayout } from "../layout/AuthLayout";
+import { PasswordField } from "../layout/PasswordField";
 import { fragmentParam } from "./fragment";
 
 /** Asks for a password reset email. The answer never says whether the account exists. */
@@ -135,9 +136,9 @@ export function SetPasswordPage() {
           <form onSubmit={onSubmit} noValidate>
             {/* Lets password managers save the new password against the right account. */}
             <input type="email" name="username" autoComplete="username" value={info.email} readOnly hidden />
-            <TextField label={t("setPassword.password")} hint={t("register.passwordHint")} name="password" type="password" autoComplete="new-password"
+            <PasswordField label={t("setPassword.password")} hint={t("register.passwordHint")} name="password" autoComplete="new-password"
               value={password} onChange={(e) => setPassword(e.target.value)} error={fields.password} required />
-            <TextField label={t("setPassword.confirm")} name="confirm" type="password" autoComplete="new-password"
+            <PasswordField label={t("setPassword.confirm")} name="confirm" autoComplete="new-password"
               value={confirm} onChange={(e) => setConfirm(e.target.value)} error={fields.confirm} required />
             <Button type="submit" busy={busy} className="auth__submit">
               {t("setPassword.submit")}

@@ -37,7 +37,7 @@ One server can host a single company or many separate organisations, with each o
 - Attendance calendar with holidays highlighted
 - Contact details editable directly; legal name, bank details and government IDs changed through approval
 - In-app, email and web push notifications, with per-person preferences
-- Installable web app (PWA) with an offline shell and dark mode
+- Installable web app (PWA) with an offline shell, light and dark themes, and two colour palettes (the organisation picks the default, people can choose their own)
 
 ### Managers
 
@@ -57,6 +57,8 @@ One server can host a single company or many separate organisations, with each o
 
 - Shift types, including overnight shifts, and rosters per employee
 - Attendance days settled from shifts, check-ins, leave, weekly offs and holidays
+- Several check-ins and check-outs a day; breaks between them don't count as worked time
+- Managers and HR open any day in the team grid to see each check-in, the breaks and any corrections
 - Corrections (regularization) through approval
 - Holiday calendars per branch, with yearly recurring holidays, region-limited holidays and optional holidays
 

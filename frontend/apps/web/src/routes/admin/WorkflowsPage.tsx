@@ -8,7 +8,7 @@ import { Link } from "react-router";
 import { api } from "../../api/client";
 import { problemMessage } from "../../api/errors";
 import { unwrap } from "../../api/query";
-import { requestTypeLabel } from "../approvals/labels";
+import { requestTypeInline, requestTypeLabel } from "../approvals/labels";
 import { StepLabel } from "../approvals/StepLabel";
 
 type Step = Schemas["WorkflowStep"];
@@ -60,7 +60,7 @@ function WorkflowCard({ def }: { def: Definition }) {
             {def.escalate_after_hours ? t("workflows.escalatesAfter", { count: def.escalate_after_hours }) : t("workflows.noEscalation")}
           </p>
           <Button variant="secondary" onClick={() => setEditing(true)}>
-            {t("common.editNamed", { name: requestTypeLabel(t, def.request_type) })}
+            {t("common.editNamed", { name: requestTypeInline(t, def.request_type) })}
           </Button>
         </>
       )}

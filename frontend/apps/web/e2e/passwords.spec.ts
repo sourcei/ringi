@@ -51,7 +51,7 @@ test("HR invites a new employee, who sets a password and later resets it", async
   await invitee.getByRole("button", { name: "Set password" }).click();
   await expect(invitee.getByText("Your password is set. Sign in with it.")).toBeVisible();
   await invitee.getByLabel("Email").fill(email);
-  await invitee.getByLabel("Password").fill("ivo-first-password");
+  await invitee.getByLabel("Password", { exact: true }).fill("ivo-first-password");
   await invitee.getByRole("button", { name: "Sign in" }).click();
   await expect(invitee.getByRole("heading", { name: "Welcome, Ivo Invitee" })).toBeVisible();
   await signOut(invitee);
@@ -69,7 +69,7 @@ test("HR invites a new employee, who sets a password and later resets it", async
   await invitee.getByLabel("Type it again").fill("ivo-second-password");
   await invitee.getByRole("button", { name: "Set password" }).click();
   await invitee.getByLabel("Email").fill(email);
-  await invitee.getByLabel("Password").fill("ivo-second-password");
+  await invitee.getByLabel("Password", { exact: true }).fill("ivo-second-password");
   await invitee.getByRole("button", { name: "Sign in" }).click();
   await expect(invitee.getByRole("heading", { name: "Welcome, Ivo Invitee" })).toBeVisible();
 });

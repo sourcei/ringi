@@ -53,3 +53,8 @@ LIMIT @row_limit;
 SELECT DISTINCT employee_id, work_date FROM regularization_requests
 WHERE status = 'approved' AND employee_id = ANY(@employee_ids::uuid[])
   AND work_date BETWEEN sqlc.arg(from_date)::date AND sqlc.arg(to_date)::date;
+
+-- name: RegularizationsOn :many
+SELECT * FROM regularization_requests
+WHERE employee_id = @employee_id AND work_date = @work_date
+ORDER BY created_at DESC, id DESC;

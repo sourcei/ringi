@@ -26,6 +26,7 @@
     "react": ">=19"
   },
   "dependencies": {
-    "@fontsource-variable/anek-latin": "^5.3.1"
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1"
   }
 }

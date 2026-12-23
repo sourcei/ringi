@@ -54,7 +54,9 @@ describe("approvals inbox", () => {
     });
     renderAt("/inbox");
     await user.click(await screen.findByRole("button", { name: "Approve" }));
-    expect(await screen.findByText("Nothing is waiting for you.")).toBeInTheDocument();
+    // The approver's seal is stamped on the card, then it leaves the inbox.
+    expect(await screen.findByText("Approved")).toBeInTheDocument();
+    expect(await screen.findByText("Nothing is waiting for you.", {}, { timeout: 3000 })).toBeInTheDocument();
   });
 
   it("shows the unread count on the bell", async () => {

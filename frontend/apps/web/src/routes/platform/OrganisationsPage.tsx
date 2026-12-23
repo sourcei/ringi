@@ -107,7 +107,7 @@ export function OrganisationsPage() {
               </p>
             </div>
             {inv.status === "pending" && (
-              <Button variant="secondary" aria-label={t("organisations.revokeNamed", { email: inv.email })}
+              <Button variant="danger" aria-label={t("organisations.revokeNamed", { email: inv.email })}
                 busy={revoke.isPending && revoke.variables === inv.id} onClick={() => revoke.mutate(inv.id)}>
                 {t("organisations.revoke")}
               </Button>

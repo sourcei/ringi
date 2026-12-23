@@ -7,6 +7,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { visibleNav, type NavItem } from "../nav";
 import { useInstallPrompt } from "../pwa/install";
 import { Mark, NavIcon } from "./icons";
+import { ThemeSwitch } from "./ThemeSwitch";
 import { initials } from "./initials";
 import { useMedia } from "./useMedia";
 
@@ -92,6 +93,7 @@ export function AppLayout() {
             <Bell unread={unread} withLabel />
           </nav>
           <div className="rail__foot">
+            <ThemeSwitch compact />
             {install && (
               <button type="button" className="navlink" onClick={() => void install()}>
                 <NavIcon name="install" />
@@ -173,6 +175,7 @@ function TabBar({ items, user, install, onSignOut }: { items: NavItem[]; user: R
                 <span className="navlink__label">{t("app.install")}</span>
               </button>
             )}
+            <ThemeSwitch compact />
             <button type="button" className="navlink navlink--quiet" onClick={onSignOut}>
               <NavIcon name="signOut" />
               <span className="navlink__label">{t("nav.signOut")}</span>

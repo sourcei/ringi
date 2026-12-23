@@ -64,6 +64,7 @@ type Deps struct {
 type Services struct {
 	Auth       *auth.Service
 	Tenants    *tenant.Service
+	Appearance *tenant.Appearance
 	Org        *org.Service
 	Employees  *employee.Service
 	Keyring    *crypto.Keyring
@@ -86,6 +87,7 @@ type (
 	leaveAPI    = leave.Handler
 	attendAPI   = attendance.Handler
 	reportAPI   = report.Handler
+	tenantAPI   = tenant.Handler
 )
 
 // server composes every module's handler into api.StrictServerInterface.
@@ -99,6 +101,7 @@ type server struct {
 	*leaveAPI
 	*attendAPI
 	*reportAPI
+	*tenantAPI
 }
 
 // NewServices wires the module services.
@@ -161,7 +164,8 @@ func NewServices(d Deps) (Services, error) {
 	})
 	reportSvc := report.NewService(d.DB, reportPeople{dir: employees.Directory(), org: orgSvc}, reportLeave{leave: leaveSvc}, reportAttendance{att: attendanceSvc})
 	return Services{Auth: authSvc, Tenants: tenants, Org: orgSvc, Employees: employees, Keyring: keyring, Notify: notifier, Workflow: engine,
-		Files: fileSvc, Leave: leaveSvc, Attendance: attendanceSvc, Reports: reportSvc}, nil
+		Files: fileSvc, Leave: leaveSvc, Attendance: attendanceSvc, Reports: reportSvc,
+		Appearance: tenant.NewAppearance(d.DB, d.Clock, recorder)}, nil
 }
 
 // NewHandler builds the full HTTP handler: health checks plus /api/v1.
@@ -183,6 +187,7 @@ func NewHandler(d Deps, svcs Services) (http.Handler, error) {
 		leaveAPI:    leave.NewHandler(svcs.Leave),
 		attendAPI:   attendance.NewHandler(svcs.Attendance),
 		reportAPI:   report.NewHandler(svcs.Reports),
+		tenantAPI:   tenant.NewHandler(svcs.Appearance),
 	}, nil, api.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
 			problem.Write(w, r, problem.ErrBadRequest.WithDetail("malformed request body").Wrap(err))

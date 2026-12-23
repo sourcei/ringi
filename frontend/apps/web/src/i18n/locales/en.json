@@ -6,6 +6,27 @@
     "thisWeek": "This week",
     "install": "Install app"
   },
+  "theme": {
+    "title": "Appearance",
+    "label": "Theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "palette": {
+    "label": "Colours",
+    "organisation": "Organisation default",
+    "organisationHint": "Currently {{name}}",
+    "slate": "Slate",
+    "slateHint": "Cool grey and navy ink",
+    "paper": "Paper",
+    "paperHint": "Warm paper and ink",
+    "hint": "Saved on this device. System follows your device's setting, and Organisation default follows your organisation's choice.",
+    "adminTitle": "Appearance",
+    "adminHelp": "The colours everyone sees by default. People can choose other colours for their own device in their profile.",
+    "saved": "Saved. Everyone sees {{name}} by default.",
+    "failed": "The colours were not saved. Try again."
+  },
   "nav": {
     "label": "Main navigation",
     "home": "Home",
@@ -40,8 +61,8 @@
     "password": "Password",
     "submit": "Sign in",
     "forgot": "Forgot your password?",
-    "signingInTo": "Signing in to",
-    "changeOrg": "Not your organisation?"
+    "changeOrg": "Not your organisation?",
+    "titleOrg": "Sign in to {{name}}"
   },
   "register": {
     "title": "Create your organisation",
@@ -101,7 +122,10 @@
     "leaveOf": "{{taken}} taken this year",
     "pendingDays": "{{days}} waiting for approval",
     "waitingEmpty": "Nothing is waiting for you.",
-    "dayOff": "No shift today"
+    "dayOff": "No shift today",
+    "requestsTitle": "Your requests",
+    "requestsEmpty": "Requests you send appear here, with each decision as it happens.",
+    "requestsAll": "See all your requests"
   },
   "admin": {
     "title": "Admin console",
@@ -468,6 +492,12 @@
       "leave_cancellation": "Leave cancellation",
       "attendance_regularization": "Attendance correction"
     },
+    "typeInline": {
+      "profile_change": "profile change",
+      "leave": "leave request",
+      "leave_cancellation": "leave cancellation",
+      "attendance_regularization": "attendance correction"
+    },
     "origin": {
       "assigned": "Assigned",
       "delegated": "Handed to you",
@@ -509,7 +539,9 @@
     "bulkApproved_one": "Approved {{count}} request.",
     "bulkApproved_other": "Approved {{count}} requests.",
     "bulkFailed_one": "{{count}} request couldn't be approved; it may have been decided already. Open it to check.",
-    "bulkFailed_other": "{{count}} requests couldn't be approved; they may have been decided already. Open them to check."
+    "bulkFailed_other": "{{count}} requests couldn't be approved; they may have been decided already. Open them to check.",
+    "requestedBy": "Requested by {{name}}",
+    "approvedStamp": "Approved"
   },
   "notifications": {
     "title": "Notifications",
@@ -765,7 +797,19 @@
     "allDepartments": "All departments",
     "noTeam": "Nobody to show for this month.",
     "teamCaption": "Team attendance in {{month}}",
-    "hours": "Hours"
+    "hours": "Hours",
+    "checkinsTitle": "Check-ins and check-outs",
+    "noCheckins": "No check-ins for this day.",
+    "breakFor": "Break, {{time}}",
+    "atBranch": "At the branch",
+    "fromBranch": "{{distance}} m from the branch",
+    "byCorrection": "Added by an approved correction",
+    "dayTitle": "{{name}}, {{date}}",
+    "openDay": "{{name}}, {{date}}: {{status}}. Show the day.",
+    "closeDay": "Close",
+    "dayCorrections": "Correction requests",
+    "correctionTimes": "{{times}}: {{reason}}",
+    "prevDay": "(day before)"
   },
   "shifts": {
     "title": "Shifts and rosters",
@@ -907,5 +951,10 @@
     "in": "Checked in at {{time}}",
     "out": "Checked out at {{time}}",
     "now": "Now {{time}}"
+  },
+  "password": {
+    "show": "Show password",
+    "showShort": "Show",
+    "hideShort": "Hide"
   }
 }

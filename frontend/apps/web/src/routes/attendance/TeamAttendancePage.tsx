@@ -10,6 +10,7 @@ import { formatDate } from "../../i18n/format";
 import { formatLocale } from "../../i18n/formatLocale";
 import { todayISO } from "../leave/format";
 import { AttendanceTabs } from "./AttendanceTabs";
+import { DaySheet } from "./DaySheet";
 import { formatMinutes, iso } from "./format";
 
 /** A month of attendance for the caller's reports, one row per person. */
@@ -19,6 +20,7 @@ export function TeamAttendancePage() {
   const now = todayISO();
   const [month, setMonth] = useState({ y: Number(now.slice(0, 4)), m: Number(now.slice(5, 7)) });
   const [dept, setDept] = useState("");
+  const [open, setOpen] = useState<{ id: string; name: string; date: string } | null>(null);
   const days = new Date(Date.UTC(month.y, month.m, 0)).getUTCDate();
   const from = iso(month.y, month.m, 1);
   const to = iso(month.y, month.m, days);
@@ -104,8 +106,15 @@ export function TeamAttendancePage() {
                       const label = `${p.employee_name}, ${formatDate(date)}: ${t(`attendance.status.${d.status}`)}`;
                       return (
                         <td key={date} className={`att-cell is-${d.status}`} title={label}>
-                          <span aria-hidden="true">{t(`attendance.short.${d.status}`)}</span>
-                          <span className="hx-visually-hidden">{label}</span>
+                          <button
+                            type="button"
+                            className="att-cell__open"
+                            aria-haspopup="dialog"
+                            aria-label={t("attendance.openDay", { name: p.employee_name, date: formatDate(date), status: t(`attendance.status.${d.status}`) })}
+                            onClick={() => setOpen({ id: p.employee_id, name: p.employee_name, date })}
+                          >
+                            <span aria-hidden="true">{t(`attendance.short.${d.status}`)}</span>
+                          </button>
                         </td>
                       );
                     })}
@@ -120,6 +129,7 @@ export function TeamAttendancePage() {
           <Legend />
         </div>
       )}
+      {open && <DaySheet employeeId={open.id} name={open.name} date={open.date} onClose={() => setOpen(null)} />}
       {q.hasNextPage && (
         <Button variant="secondary" busy={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>
           {t("common.loadMore")}

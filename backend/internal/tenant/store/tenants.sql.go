@@ -15,7 +15,7 @@ import (
 const createTenant = `-- name: CreateTenant :one
 INSERT INTO tenants (id, name, slug, time_zone, locale, created_at, updated_at)
 VALUES ($1, $2, $3, $4, $5, $6, $6)
-RETURNING id, name, slug, time_zone, locale, status, created_at, updated_at
+RETURNING id, name, slug, time_zone, locale, status, created_at, updated_at, palette
 `
 
 type CreateTenantParams struct {
@@ -46,12 +46,13 @@ func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (Ten
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Palette,
 	)
 	return i, err
 }
 
 const getTenant = `-- name: GetTenant :one
-SELECT id, name, slug, time_zone, locale, status, created_at, updated_at FROM tenants WHERE id = $1
+SELECT id, name, slug, time_zone, locale, status, created_at, updated_at, palette FROM tenants WHERE id = $1
 `
 
 func (q *Queries) GetTenant(ctx context.Context, id uuid.UUID) (Tenant, error) {
@@ -66,6 +67,7 @@ func (q *Queries) GetTenant(ctx context.Context, id uuid.UUID) (Tenant, error) {
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Palette,
 	)
 	return i, err
 }
@@ -82,4 +84,33 @@ func (q *Queries) ResolveTenantSlug(ctx context.Context, slug string) (uuid.UUID
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const updateTenantPalette = `-- name: UpdateTenantPalette :one
+UPDATE tenants SET palette = $1, updated_at = $2
+WHERE id = $3
+RETURNING id, name, slug, time_zone, locale, status, created_at, updated_at, palette
+`
+
+type UpdateTenantPaletteParams struct {
+	Palette string
+	Now     time.Time
+	ID      uuid.UUID
+}
+
+func (q *Queries) UpdateTenantPalette(ctx context.Context, arg UpdateTenantPaletteParams) (Tenant, error) {
+	row := q.db.QueryRow(ctx, updateTenantPalette, arg.Palette, arg.Now, arg.ID)
+	var i Tenant
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Slug,
+		&i.TimeZone,
+		&i.Locale,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Palette,
+	)
+	return i, err
 }

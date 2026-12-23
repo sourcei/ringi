@@ -114,6 +114,56 @@ describe("attendance", () => {
     renderAt("/attendance/team");
     const grid = await screen.findByRole("table", { name: "Team attendance in December 2026" });
     const row = within(grid).getByRole("row", { name: /Ana Test/ });
-    expect(within(row).getByText(/Ana Test, (14 Dec|Dec 14),? 2026: Absent/)).toBeInTheDocument();
+    expect(within(row).getByRole("button", { name: /Ana Test, (14 Dec|Dec 14),? 2026: Absent/ })).toBeInTheDocument();
+  });
+
+  it("opens a person's day with every check-in and the breaks between", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const at = (hm: string) => `2026-12-14T${hm}:00Z`;
+    mockApi({
+      ...base,
+      "GET /auth/session": () => json(session(["employee", "hr_admin"])),
+      "GET /departments": () => json({ items: [] }),
+      "GET /companies": () => json({ items: [] }),
+      "GET /designations": () => json({ items: [] }),
+      "GET /branches": () => json({ items: [] }),
+      "GET /attendance": () =>
+        json({
+          items: [
+            {
+              employee_id: "e2", employee_name: "Ana Test",
+              days: [{ date: "2026-12-14", status: "present", worked_minutes: 480, late_minutes: 0, half_day_leave: false, regularized: false }],
+              summary,
+            },
+          ],
+        }),
+      "GET /employees/e2/attendance/2026-12-14": () =>
+        json({
+          employee_id: "e2", employee_name: "Ana Test", date: "2026-12-14", time_zone: "UTC", shift,
+          day: { date: "2026-12-14", status: "present", worked_minutes: 480, late_minutes: 0, half_day_leave: false, regularized: false },
+          checkins: [
+            { id: "c1", kind: "in", at: at("09:00"), source: "web", within_geofence: true },
+            { id: "c2", kind: "out", at: at("13:00"), source: "web", within_geofence: true },
+            { id: "c3", kind: "in", at: at("14:00"), source: "web", within_geofence: false, distance_m: 420 },
+            { id: "c4", kind: "out", at: at("18:00"), source: "regularization" },
+            { id: "c5", kind: "in", at: "2026-12-15T00:30:00Z", source: "web", within_geofence: true },
+          ],
+          corrections: [],
+        }),
+    });
+    renderAt("/attendance/team");
+    await user.click(await screen.findByRole("button", { name: /Ana Test, .*Present/ }));
+    const log = await screen.findByRole("list", { name: "Check-ins and check-outs" });
+    const items = within(log).getAllByRole("listitem").map((li) => li.textContent);
+    expect(items).toEqual([
+      expect.stringMatching(/^09:00( AM)?In.*At the branch/),
+      expect.stringMatching(/^(13:00|01:00 PM)Out/),
+      "Break, 1\u00a0h\u00a000\u00a0m",
+      expect.stringMatching(/^(14:00|02:00 PM)In420 m from the branch/),
+      expect.stringMatching(/^(18:00|06:00 PM)OutAdded by an approved correction/),
+      "Break, 6\u00a0h\u00a030\u00a0m",
+      expect.stringMatching(/^(00:30|12:30 AM) \(next day\)In/),
+    ]);
+    expect(screen.getByRole("heading", { name: /Ana Test, (14 Dec|Dec 14),? 2026/ })).toBeInTheDocument();
   });
 });

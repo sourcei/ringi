@@ -13,13 +13,12 @@ test("register an organisation, sign in and sign out", async ({ page }) => {
   await page.getByLabel("Identifier").fill(slug);
   await page.getByLabel("Your full name").fill("Erin Admin");
   await expect(page.getByLabel("Your work email")).toHaveValue(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Create organisation" }).click();
 
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-  await expect(page.getByText("Signing in to")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in to E2E Org" })).toBeVisible();
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 
   await expect(page.getByRole("heading", { name: "Welcome, Erin Admin" })).toBeVisible();
@@ -37,7 +36,7 @@ test("demo tenant admin can sign in", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Organisation identifier").fill("demo");
   await page.getByLabel("Email").fill("admin@demo.ringi.local");
-  await page.getByLabel("Password").fill(process.env.RINGI_DEMO_PASSWORD ?? "ringi-demo-password");
+  await page.getByLabel("Password", { exact: true }).fill(process.env.RINGI_DEMO_PASSWORD ?? "ringi-demo-password");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Welcome, Demo Admin" })).toBeVisible();
 });
