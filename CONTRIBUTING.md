@@ -3,6 +3,24 @@
 Thanks for helping. This guide covers how we work and the rules every change
 must follow.
 
+## License and CLA
+
+Ringi is licensed under the [AGPL-3.0](LICENSE). Before your first pull request
+can be merged, you sign the [Contributor License Agreement](CLA.md). You keep
+the copyright in your work; the agreement lets the project use your
+contribution under the AGPL and under other licences in future.
+
+To sign, read the agreement and post this comment on your pull request:
+
+```
+I have read the Ringi CLA and I hereby sign it.
+```
+
+A bot records the signature and sets the **CLA** check on the pull request.
+You sign once; it covers your later contributions too. Every commit must be
+made with an email address linked to your GitHub account, so the bot can match
+it to your signature.
+
 ## Before you start
 
 - For anything beyond a small fix, open an issue first so we can agree on the approach.

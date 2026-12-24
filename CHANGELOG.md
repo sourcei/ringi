@@ -15,6 +15,10 @@ leave and attendance.
 
 ### Added
 
+- **License:** Ringi is licensed under the GNU Affero General Public License
+  v3.0 (AGPL-3.0-only). Contributions are accepted under a Contributor License
+  Agreement (CLA.md), checked on every pull request.
+
 - **`.env` files:** `ringi`, `api` and `worker` read `.env` from the working
   directory, or the file named by `--env-file` or `RINGI_ENV_FILE`.
   Variables already set in the environment win, so Docker is unaffected.

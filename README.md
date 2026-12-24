@@ -8,10 +8,11 @@ One server can host a single company or many separate organisations, with each o
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16+-4169E1?style=flat&logo=postgresql&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-149ECA?style=flat&logo=react&logoColor=white)
 ![OpenAPI](https://img.shields.io/badge/OpenAPI-3.1-6BA539?style=flat&logo=openapiinitiative&logoColor=white)
+![License](https://img.shields.io/badge/license-AGPL--3.0-blue?style=flat)
 ![Status](https://img.shields.io/badge/status-pre--release-lightgrey?style=flat)
 
 > [!NOTE]
-> Version 1 is feature-complete and not yet released. A license has not been chosen yet.
+> Version 1 is feature-complete and not yet released.
 
 ## Contents
 
@@ -25,6 +26,7 @@ One server can host a single company or many separate organisations, with each o
 - [HTTP API](#http-api)
 - [Architecture](#architecture)
 - [Development](#development)
+- [License](#license)
 
 ## Features
 
@@ -439,4 +441,8 @@ deploy/               Docker Compose files, environment example, k6 load test
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues as described in [SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). Contributors sign the [Contributor License Agreement](CLA.md) once, by commenting on their first pull request. Report security issues as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+Ringi is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). You can use, modify and self-host it, including commercially. If you modify Ringi and let people use it over a network, you must offer them the source code of your modified version.
