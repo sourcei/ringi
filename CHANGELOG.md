@@ -6,6 +6,8 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-28
+
 ### Added
 
 - **Downloadable binaries:** each release attaches the single `ringi` binary
