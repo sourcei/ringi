@@ -4,9 +4,6 @@ All notable changes are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org).
 
-To release, rename `Unreleased` to the version and date (for example
-`## [1.0.0] - 2027-01-15`), commit, and push a `v1.0.0` tag. The release
-workflow publishes the images and drafts the GitHub release from that section.
 ## [Unreleased]
  
 ##  [1.0.0] - 2026-12-28
