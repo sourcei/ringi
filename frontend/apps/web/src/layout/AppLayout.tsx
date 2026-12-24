@@ -10,6 +10,7 @@ import { Mark, NavIcon } from "./icons";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { initials } from "./initials";
 import { useMedia } from "./useMedia";
+import { AppVersion } from "./AppVersion";
 
 /** Screens used every day; on phones they get the bottom tab bar. */
 const PRIMARY = ["/", "/attendance", "/leave", "/inbox"];
@@ -105,6 +106,7 @@ export function AppLayout() {
               <NavIcon name="signOut" />
               <span className="navlink__label">{t("nav.signOut")}</span>
             </button>
+            <AppVersion />
           </div>
         </aside>
       )}
@@ -180,6 +182,7 @@ function TabBar({ items, user, install, onSignOut }: { items: NavItem[]; user: R
               <NavIcon name="signOut" />
               <span className="navlink__label">{t("nav.signOut")}</span>
             </button>
+            <AppVersion />
           </div>
         </div>
       </dialog>

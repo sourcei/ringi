@@ -120,6 +120,7 @@ func Config() config.Config {
 	return config.Config{
 		Env:             "test",
 		PublicURL:       "https://hr.example.com",
+		SourceURL:       "https://git.example.com/acme/ringi",
 		JWTSecret:       []byte("test-secret-test-secret-test-secret-0123"),
 		AccessTokenTTL:  15 * time.Minute,
 		RefreshTokenTTL: 24 * time.Hour,

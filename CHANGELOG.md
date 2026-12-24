@@ -7,8 +7,9 @@ All notable changes are recorded here. The format follows
 To release, rename `Unreleased` to the version and date (for example
 `## [1.0.0] - 2027-01-15`), commit, and push a `v1.0.0` tag. The release
 workflow publishes the images and drafts the GitHub release from that section.
-
-## [1.0.0]
+## [Unreleased]
+ 
+##  [1.0.0] - 2026-12-28
 
 The first release (v1): employee and manager self-service, HR administration,
 leave and attendance.
@@ -18,6 +19,9 @@ leave and attendance.
 - **License:** Ringi is licensed under the GNU Affero General Public License
   v3.0 (AGPL-3.0-only). Contributions are accepted under a Contributor License
   Agreement (CLA.md), checked on every pull request.
+- **Version and source address:** every page, including sign-in, shows the
+  server's version. `GET /about` returns the version and the source code
+  address (`RINGI_SOURCE_URL`), for servers running a modified version.
 
 - **`.env` files:** `ringi`, `api` and `worker` read `.env` from the working
   directory, or the file named by `--env-file` or `RINGI_ENV_FILE`.

@@ -123,6 +123,19 @@ describe("app shell", () => {
   });
 });
 
+describe("version", () => {
+  it("shows the server's version on the sign-in page, without a source link", async () => {
+    mockApi({
+      "POST /auth/refresh": () => json({ type: "/problems/unauthorized", title: "Unauthorized", status: 401, code: "unauthorized" }, 401),
+      "GET /auth/organisation": () => json({ slug: "acme", name: "Acme Ltd", implied: true }),
+      "GET /about": () => json({ version: "v1.0.0", source_url: "https://git.example.com/acme/ringi" }),
+    });
+    renderApp("/login");
+    expect(await screen.findByText("Ringi v1.0.0")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /source code/i })).not.toBeInTheDocument();
+  });
+});
+
 describe("finding the organisation at sign-in", () => {
   const signedIn = {
     "POST /auth/login": () => json(tokens),

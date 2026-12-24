@@ -956,5 +956,8 @@
     "show": "Show password",
     "showShort": "Show",
     "hideShort": "Hide"
+  },
+  "about": {
+    "version": "Ringi {{version}}"
   }
 }

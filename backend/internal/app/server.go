@@ -18,6 +18,7 @@ import (
 
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 
+	"github.com/sourcei/ringi/backend/internal/about"
 	"github.com/sourcei/ringi/backend/internal/api"
 	"github.com/sourcei/ringi/backend/internal/attendance"
 	"github.com/sourcei/ringi/backend/internal/audit"
@@ -28,6 +29,7 @@ import (
 	"github.com/sourcei/ringi/backend/internal/notify"
 	"github.com/sourcei/ringi/backend/internal/org"
 	"github.com/sourcei/ringi/backend/internal/platform/authz"
+	"github.com/sourcei/ringi/backend/internal/platform/buildinfo"
 	"github.com/sourcei/ringi/backend/internal/platform/clock"
 	"github.com/sourcei/ringi/backend/internal/platform/config"
 	"github.com/sourcei/ringi/backend/internal/platform/crypto"
@@ -88,6 +90,7 @@ type (
 	attendAPI   = attendance.Handler
 	reportAPI   = report.Handler
 	tenantAPI   = tenant.Handler
+	aboutAPI    = about.Handler
 )
 
 // server composes every module's handler into api.StrictServerInterface.
@@ -102,6 +105,7 @@ type server struct {
 	*attendAPI
 	*reportAPI
 	*tenantAPI
+	*aboutAPI
 }
 
 // NewServices wires the module services.
@@ -188,6 +192,7 @@ func NewHandler(d Deps, svcs Services) (http.Handler, error) {
 		attendAPI:   attendance.NewHandler(svcs.Attendance),
 		reportAPI:   report.NewHandler(svcs.Reports),
 		tenantAPI:   tenant.NewHandler(svcs.Appearance),
+		aboutAPI:    about.NewHandler(buildinfo.Version, d.Config.SourceURL),
 	}, nil, api.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
 			problem.Write(w, r, problem.ErrBadRequest.WithDetail("malformed request body").Wrap(err))

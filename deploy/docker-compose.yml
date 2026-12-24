@@ -16,6 +16,7 @@ x-backend-env: &backend-env
   RINGI_DEMO_PASSWORD: ${RINGI_DEMO_PASSWORD:-ringi-demo-password}
   OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
   RINGI_PUBLIC_URL: ${RINGI_PUBLIC_URL:-http://localhost:3000}
+  RINGI_SOURCE_URL: ${RINGI_SOURCE_URL:-https://github.com/sourcei/ringi}
   RINGI_SMTP_ADDR: ${RINGI_SMTP_ADDR:-mailpit:1025}
   RINGI_SMTP_FROM: ${RINGI_SMTP_FROM:-Ringi <no-reply@ringi.local>}
   RINGI_SMTP_USERNAME: ${RINGI_SMTP_USERNAME:-}

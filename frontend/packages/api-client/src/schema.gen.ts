@@ -4,6 +4,28 @@
  */
 
 export interface paths {
+    "/about": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The server's version and where to get its source code
+         * @description Public, so the sign-in page can link to the source. Ringi is AGPL-3.0:
+         *     anyone running a modified version for others must offer them its
+         *     source, which they do by pointing `RINGI_SOURCE_URL` at it.
+         */
+        get: operations["getAbout"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/register": {
         parameters: {
             query?: never;
@@ -1774,6 +1796,15 @@ export interface components {
             items: components["schemas"]["OrganisationInviteAdmin"][];
             next_cursor?: string;
         };
+        About: {
+            /** @description The release tag, such as v1.0.0, or "dev" for local builds. */
+            version: string;
+            /**
+             * Format: uri
+             * @description Where users can get the source code of the version they use.
+             */
+            source_url: string;
+        };
         SignInOrganisation: {
             slug: string;
             name: string;
@@ -2928,6 +2959,27 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getAbout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description About this server */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["About"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     registerTenant: {
         parameters: {
             query?: never;

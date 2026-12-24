@@ -572,6 +572,18 @@
   align-items: center;
   padding: 2rem 1.25rem 3rem;
 }
+/* The release this server runs, quiet at the foot of the page. */
+.about {
+  margin: 0;
+  padding: 0 0.75rem;
+  color: var(--hx-moss);
+  font-size: var(--hx-text-xs);
+}
+.auth__about {
+  align-self: end;
+  padding: 1.5rem 0 0;
+  text-align: center;
+}
 .auth__panel {
   width: 100%;
   max-width: 26rem;

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Mark } from "./icons";
+import { AppVersion } from "./AppVersion";
 
 /**
  * Sign-in and account pages: a dark stage carries the page's context (the
@@ -20,6 +21,7 @@ export function AuthLayout({ aside, children }: { aside: ReactNode; children: Re
       </section>
       <main className="auth__main">
         <div className="auth__panel">{children}</div>
+        <AppVersion className="about auth__about" />
       </main>
     </div>
   );

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -47,6 +48,9 @@ type Config struct {
 
 	// PublicURL is the web app's address, used for links in emails.
 	PublicURL string
+	// SourceURL is where users get this server's source code (AGPL-3.0
+	// section 13). Point it at your fork if you run a modified version.
+	SourceURL string
 	SMTP      SMTP
 	Push      Push
 
@@ -110,6 +114,7 @@ func Load() (Config, error) {
 		AccessTokenTTL:       envDuration("RINGI_ACCESS_TOKEN_TTL", 15*time.Minute, &errs),
 		RefreshTokenTTL:      envDuration("RINGI_REFRESH_TOKEN_TTL", 30*24*time.Hour, &errs),
 		PublicURL:            strings.TrimRight(env("RINGI_PUBLIC_URL", "http://localhost:3000"), "/"),
+		SourceURL:            env("RINGI_SOURCE_URL", "https://github.com/sourcei/ringi"),
 		SMTP: SMTP{
 			Addr:     os.Getenv("RINGI_SMTP_ADDR"),
 			From:     env("RINGI_SMTP_FROM", "Ringi <no-reply@ringi.local>"),
@@ -143,6 +148,9 @@ func Load() (Config, error) {
 	}
 	if c.DatabaseURL == "" {
 		errs = append(errs, errors.New("RINGI_DATABASE_URL is required"))
+	}
+	if u, err := url.Parse(c.SourceURL); err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+		errs = append(errs, errors.New("RINGI_SOURCE_URL must be an http(s) address"))
 	}
 	if tp, err := parsePrefixes(os.Getenv("RINGI_TRUSTED_PROXIES")); err != nil {
 		errs = append(errs, fmt.Errorf("RINGI_TRUSTED_PROXIES: %w", err))

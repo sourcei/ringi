@@ -266,6 +266,7 @@ Every binary reads settings from environment variables. A `.env` file in the wor
 | `RINGI_HTTP_ADDR` | `:8080` | API listen address |
 | `RINGI_METRICS_ADDR` | `:9090` | Prometheus metrics address |
 | `RINGI_PUBLIC_URL` | `http://localhost:3000` | Public address of the web app, used in emailed links |
+| `RINGI_SOURCE_URL` | `https://github.com/sourcei/ringi` | Source code address returned by `GET /api/v1/about`. If you run a modified version, point it at your modified source (AGPL-3.0) |
 | `RINGI_DEFAULT_TENANT` | | Organisation used when none is given (single-company installs) |
 | `RINGI_BASE_DOMAIN` | | Resolve organisations from subdomains, e.g. `acme.hr.example.com` |
 | `RINGI_TRUSTED_PROXIES` | | Comma-separated CIDRs whose `X-Forwarded-For` the API trusts |
@@ -445,4 +446,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Contributors sign the [Contributor Licen
 
 ## License
 
-Ringi is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). You can use, modify and self-host it, including commercially. If you modify Ringi and let people use it over a network, you must offer them the source code of your modified version.
+Ringi is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). You can use, modify and self-host it, including commercially. If you modify Ringi and let people use it over a network, you must offer them the source code of your modified version. Set `RINGI_SOURCE_URL` to that source; `GET /api/v1/about` returns it.

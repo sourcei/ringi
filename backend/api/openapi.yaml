@@ -16,6 +16,8 @@ servers:
   - url: /api/v1
 
 tags:
+  - name: system
+    description: Information about this Ringi server
   - name: platform
     description: Server-wide administration (platform admins)
   - name: auth
@@ -38,6 +40,25 @@ tags:
     description: Leave and attendance reports as JSON or CSV
 
 paths:
+  /about:
+    get:
+      tags: [system]
+      operationId: getAbout
+      summary: The server's version and where to get its source code
+      description: |
+        Public, so the sign-in page can link to the source. Ringi is AGPL-3.0:
+        anyone running a modified version for others must offer them its
+        source, which they do by pointing `RINGI_SOURCE_URL` at it.
+      security: []
+      responses:
+        '200':
+          description: About this server
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/About'
+        default:
+          $ref: '#/components/responses/Problem'
   /auth/register:
     post:
       tags: [auth]
@@ -2877,6 +2898,18 @@ components:
           items: {$ref: '#/components/schemas/OrganisationInviteAdmin'}
         next_cursor: {type: string}
 
+    About:
+      type: object
+      additionalProperties: false
+      required: [version, source_url]
+      properties:
+        version:
+          type: string
+          description: The release tag, such as v1.0.0, or "dev" for local builds.
+        source_url:
+          type: string
+          format: uri
+          description: Where users can get the source code of the version they use.
     SignInOrganisation:
       type: object
       required: [slug, name, implied]
