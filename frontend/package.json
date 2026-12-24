@@ -25,10 +25,5 @@
     "globals": "^17.15.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.76.0"
-  },
-  "pnpm": {
-    "overrides": {
-      "typescript": "~5.9.3"
-    }
   }
 }

@@ -1,3 +1,7 @@
 packages:
   - apps/*
   - packages/*
+
+# Keep one TypeScript version across the workspace.
+overrides:
+  typescript: ~5.9.3

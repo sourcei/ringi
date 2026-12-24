@@ -165,10 +165,22 @@ Ringi connects to PostgreSQL with two roles:
 
 ### Single binary
 
-Build it. The web app is compiled and embedded into the binary:
+Download the archive for your platform from the [releases page](https://github.com/sourcei/ringi/releases). Each one holds `ringi` (`ringi.exe` on Windows) with the web app built in, plus `env.example`:
+
+| Platform | Archive |
+| --- | --- |
+| Linux x86-64 | `ringi_<version>_linux_amd64.tar.gz` |
+| Linux ARM64 | `ringi_<version>_linux_arm64.tar.gz` |
+| Windows x86-64 | `ringi_<version>_windows_amd64.zip` |
+| Windows ARM64 | `ringi_<version>_windows_arm64.zip` |
+
+Check the download against `SHA256SUMS`, or against the build attestation with `gh attestation verify ringi_<version>_linux_amd64.tar.gz --repo sourcei/ringi`.
+
+Or build it from source. The web app is compiled and embedded into the binary:
 
 ```sh
 make build            # writes backend/bin/ringi
+make dist             # writes the release archives for every platform to dist/
 ```
 
 Create a `.env` file in the directory you start it from:
@@ -185,8 +197,10 @@ RINGI_ENV=production
 Start it, applying migrations first:
 
 ```sh
-./backend/bin/ringi serve --port 8080 --migrate
+./ringi serve --port 8080 --migrate
 ```
+
+On Windows, run `ringi.exe serve --port 8080 --migrate` from a terminal. Ringi runs as a console program; to start it with the machine, use Task Scheduler or a service wrapper.
 
 | Option | Environment | Default | Effect |
 | --- | --- | --- | --- |

@@ -2,8 +2,13 @@ name: Release
 
 # Pushing a tag like v1.0.0 builds the api, worker and web images, publishes
 # them to GHCR, signs them with Sigstore (keyless, tied to this workflow) and
-# attaches an SBOM and provenance. A GitHub release is drafted from the
-# matching CHANGELOG.md section; a maintainer reviews and publishes it.
+# attaches an SBOM and provenance. It also builds the single binary for Linux
+# and Windows (amd64 and arm64) with `make dist`, with a build attestation.
+# A GitHub release is drafted from the matching CHANGELOG.md section, with the
+# archives and SHA256SUMS attached; a maintainer reviews and publishes it.
+#
+# Verify a downloaded archive:
+#   gh attestation verify ringi_1.0.0_linux_amd64.tar.gz --repo <owner>/ringi
 #
 # Verify a published image:
 #   cosign verify ghcr.io/<owner>/ringi-api:1.0.0 \
@@ -83,14 +88,51 @@ jobs:
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
 
+  binaries:
+    name: Build and attest binaries
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Sigstore, for the build attestation
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Build archives
+        run: make dist VERSION=${{ github.ref_name }}
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: "dist/*.tar.gz, dist/*.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
   release:
     name: Draft GitHub release
-    needs: images
+    needs: [images, binaries]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
       - name: Extract release notes from CHANGELOG.md
         env:
           TAG: ${{ github.ref_name }}
@@ -109,4 +151,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" --draft --title "Ringi $TAG" --notes-file notes.md
+        run: gh release create "$TAG" --draft --title "Ringi $TAG" --notes-file notes.md dist/*

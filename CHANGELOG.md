@@ -5,8 +5,19 @@ All notable changes are recorded here. The format follows
 [semantic versioning](https://semver.org).
 
 ## [Unreleased]
- 
-##  [1.0.0] - 2026-12-28
+
+### Added
+
+- **Downloadable binaries:** each release attaches the single `ringi` binary
+  for Linux and Windows (amd64 and arm64), with `SHA256SUMS` and a build
+  attestation. `make dist` builds the same archives locally.
+
+### Fixed
+
+- Local file storage checks the storage root the same way on Windows as on
+  Linux.
+
+## [1.0.0] - 2026-12-28
 
 The first release (v1): employee and manager self-service, HR administration,
 leave and attendance.

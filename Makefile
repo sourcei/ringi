@@ -39,9 +39,37 @@ build: $(FRONTEND)/node_modules ## Build bin/ringi: one binary with the API, the
 		-o bin/ringi ./cmd/ringi
 	@echo "Built $(BACKEND)/bin/ringi ($(VERSION)). Run it with: $(BACKEND)/bin/ringi serve --port 8080"
 
+# Release archives: one per platform plus SHA256SUMS, written to dist/.
+# The web app is built once and embedded in every binary.
+PLATFORMS ?= linux/amd64 linux/arm64 windows/amd64 windows/arm64
+
+.PHONY: dist
+dist: $(FRONTEND)/node_modules ## Build release archives for Linux and Windows into dist/
+	cd $(FRONTEND) && pnpm --filter @ringi/web build
+	find $(WEB_EMBED) -mindepth 1 ! -name .keep -delete
+	cp -R $(FRONTEND)/apps/web/dist/. $(WEB_EMBED)/
+	rm -rf dist
+	mkdir dist
+	set -e; for p in $(PLATFORMS); do \
+		os=$${p%/*}; arch=$${p#*/}; ext=; [ $$os = windows ] && ext=.exe; \
+		name=ringi_$(VERSION:v%=%)_$${os}_$${arch}; \
+		mkdir dist/$$name; \
+		(cd $(BACKEND) && GOOS=$$os GOARCH=$$arch CGO_ENABLED=0 go build -trimpath \
+			-ldflags="-s -w -X github.com/sourcei/ringi/backend/internal/platform/buildinfo.Version=$(VERSION)" \
+			-o ../dist/$$name/ringi$$ext ./cmd/ringi); \
+		cp LICENSE README.md CHANGELOG.md dist/$$name/; \
+		cp deploy/.env.example dist/$$name/env.example; \
+		if [ $$os = windows ]; then (cd dist && zip -qr $$name.zip $$name); \
+		else tar -C dist -czf dist/$$name.tar.gz $$name; fi; \
+	done
+	rm -rf dist/ringi_*/
+	cd dist && sha256sum *.tar.gz *.zip > SHA256SUMS
+	@ls -1 dist
+
 .PHONY: build-clean
-build-clean: ## Remove the single binary and the copied web build
+build-clean: ## Remove the single binary, release archives and the copied web build
 	rm -f $(BACKEND)/bin/ringi
+	rm -rf dist
 	find $(WEB_EMBED) -mindepth 1 ! -name .keep -delete
 
 .PHONY: dev

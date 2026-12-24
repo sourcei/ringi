@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -66,7 +67,8 @@ type Local struct{ dir string }
 func NewLocal(dir string) *Local { return &Local{dir: dir} }
 
 func (l *Local) path(key string) (string, error) {
-	clean := filepath.Clean("/" + key)
+	// Clean as a slash path so the root check also holds on Windows.
+	clean := path.Clean("/" + key)
 	if clean == "/" || strings.Contains(key, "..") {
 		return "", fmt.Errorf("storage: invalid key")
 	}
