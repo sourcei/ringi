@@ -31,8 +31,8 @@ test("a new organisation signs up and starts the setup guide", async ({ page }) 
   await page.getByRole("button", { name: "Add company" }).click();
   const form = page.locator(".org-form");
   await form.getByLabel("Name", { exact: true }).fill("Onboarding Pvt Ltd");
-  await form.getByLabel(/^Country/).fill("IN");
-  await form.getByLabel(/^Currency/).fill("INR");
+  await form.getByLabel(/^Country/).selectOption("IN");
+  await form.getByLabel(/^Currency/).selectOption("INR");
   await form.getByRole("button", { name: "Add" }).click();
   await expect(page.getByRole("cell", { name: "Onboarding Pvt Ltd", exact: true })).toBeVisible();
 

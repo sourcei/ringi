@@ -122,7 +122,8 @@ test-web: $(FRONTEND)/node_modules
 
 .PHONY: e2e
 e2e: $(FRONTEND)/node_modules ## Playwright end-to-end tests against the running stack (make dev)
-	cd $(FRONTEND) && pnpm e2e
+	@port=$$(sed -n 's/^RINGI_WEB_PORT=//p' deploy/.env 2>/dev/null | tail -1); \
+	cd $(FRONTEND) && E2E_BASE_URL=$${E2E_BASE_URL:-http://localhost:$${port:-3000}} pnpm e2e
 
 .PHONY: lint
 .PHONY: load
