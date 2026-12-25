@@ -6,21 +6,70 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-26
+
+Organisations can now sign in with their own identity provider.
+
 ### Added
 
-- **Single sign-on:** organisations can let people sign in with their own
-  identity provider over OpenID Connect (Google Workspace, Microsoft Entra ID,
-  Okta, Keycloak and others). Tenant admins set it up under Admin console,
-  Single sign-on: issuer, client ID, client secret (encrypted, never shown
-  again) and allowed email domains. It can be optional or required; when
-  required, only tenant admins can still use a password, and password reset
-  emails stop for everyone else. Only people who already have an account can
-  sign in. Sign-ins use PKCE, a nonce and a cookie tying the sign-in to the
-  browser, and refusals are recorded in the audit log.
-- `RINGI_SSO_ALLOW_PRIVATE_ISSUERS` lets organisations use an identity provider
-  on a private network.
+- **Single sign-on with OpenID Connect.** Works with Google Workspace,
+  Microsoft Entra ID, Okta, Keycloak, Auth0, Zitadel and other OpenID Connect
+  providers. Each organisation sets up its own provider; one server can host
+  organisations using different providers.
+  - Organisation admins set it up under **Admin console, Single sign-on**:
+    the issuer URL, client ID, client secret and the email domains allowed to
+    sign in. The page shows the redirect URI to register at the provider, with
+    notes for Google and Microsoft. Ringi checks it can reach the provider
+    before saving.
+  - Three modes: **Off**, **Optional** (single sign-on and passwords both
+    work) and **Required** (only organisation admins keep a password, as a way
+    in if the provider is down; everyone else signs in through the provider
+    and no longer receives password reset emails).
+  - The sign-in page shows a "Continue with ..." button for the organisation.
+  - Only people who already have a Ringi account can sign in. The first
+    sign-in matches the person by work email (it must be verified and in an
+    allowed domain); after that Ringi recognises them by their account at the
+    provider, so a changed or reused email address cannot take over another
+    account.
+  - The client secret is encrypted with the organisation's own key and is
+    never shown again after saving.
+  - Each sign-in uses PKCE and a nonce, is tied to the browser that started
+    it, and can be used once. Successful sign-ins, linked accounts, refusals
+    and settings changes are recorded in the audit log.
+- `RINGI_SSO_ALLOW_PRIVATE_ISSUERS` (default `false`) allows an identity
+  provider on a private network, such as Keycloak on an office LAN. Without
+  it, Ringi only contacts providers on public addresses.
 
-## [1.0.1] - 2026-12-28
+### Changed
+
+- Country and currency are chosen from named lists ("India (IN)",
+  "Indian Rupee (INR)") instead of typed codes, on the company, holiday
+  calendar and profile address forms.
+- Web push notifications now use the same protection against requests to
+  private addresses as single sign-on.
+
+### Fixed
+
+- Fields side by side in a form now line up at the top when one of them
+  shows a hint or an error.
+- `make e2e` runs against the web port set in `deploy/.env` instead of
+  always using port 3000.
+
+### Upgrading
+
+- The new database migration runs as usual (`ringi migrate up`, or
+  `--migrate` when starting the server). Nothing changes for organisations
+  until an admin turns single sign-on on.
+- Register this redirect URI at the identity provider, replacing the
+  address with your `RINGI_PUBLIC_URL` and the organisation's identifier:
+  `https://hr.example.com/api/v1/auth/sso/<organisation>/callback`.
+- Microsoft Entra ID: add the optional `email` claim to the ID token
+  (Token configuration, Add optional claim, ID, email). Without it Ringi
+  cannot match people to their accounts.
+- Allowed domains match exactly: list `hr.example.com` separately if people
+  sign in with addresses there as well as at `example.com`.
+
+## [1.0.1] - 2026-12-24
 
 ### Added
 
@@ -33,7 +82,7 @@ All notable changes are recorded here. The format follows
 - Local file storage checks the storage root the same way on Windows as on
   Linux.
 
-## [1.0.0] - 2026-12-28
+## [1.0.0] - 2026-12-24
 
 The first release (v1): employee and manager self-service, HR administration,
 leave and attendance.

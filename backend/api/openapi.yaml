@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Ringi API
-  version: 1.0.1
+  version: 1.2.0
   description: |
     Ringi HR system API. All endpoints are served under `/api/v1`.
 
