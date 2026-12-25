@@ -1,4 +1,4 @@
-package notify
+package safehttp
 
 import (
 	"context"
@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"net/netip"
 	"testing"
+	"time"
 )
 
 func TestPublicAddr(t *testing.T) {
@@ -16,19 +17,24 @@ func TestPublicAddr(t *testing.T) {
 		"169.254.169.254": false, "100.64.0.1": false, "::1": false, "fe80::1": false,
 		"fd00::1": false, "0.0.0.0": false, "::ffff:10.0.0.1": false,
 	} {
-		if got := publicAddr(netip.MustParseAddr(addr)); got != want {
-			t.Errorf("publicAddr(%s) = %v, want %v", addr, got, want)
+		if got := PublicAddr(netip.MustParseAddr(addr)); got != want {
+			t.Errorf("PublicAddr(%s) = %v, want %v", addr, got, want)
 		}
 	}
 }
 
-// The push client refuses to connect to a server on a private address.
-func TestPushClientBlocksPrivateAddresses(t *testing.T) {
+// The client refuses to connect to a server on a private address.
+func TestPublicOnlyBlocksPrivateAddresses(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(201) }))
 	defer srv.Close()
 	req, _ := http.NewRequestWithContext(context.Background(), http.MethodPost, srv.URL, nil)
-	_, err := pushClient().Do(req)
-	if !errors.Is(err, errBlockedAddress) {
+	_, err := PublicOnly(5 * time.Second).Do(req)
+	if !errors.Is(err, ErrBlockedAddress) {
 		t.Fatalf("request to %s: %v, want blocked", srv.URL, err)
 	}
+	res, err := Any(5 * time.Second).Do(req.Clone(context.Background()))
+	if err != nil || res.StatusCode != 201 {
+		t.Fatalf("Any: %v %v", res, err)
+	}
+	_ = res.Body.Close()
 }

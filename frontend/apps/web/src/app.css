@@ -2837,3 +2837,84 @@
 .hero {
   box-shadow: inset 0 0 0 1px light-dark(transparent, var(--hx-night-line));
 }
+
+/* Single sign-on on the sign-in page: the provider button first, then the
+   password form under a quiet divider. */
+.auth__sso {
+  display: grid;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+.auth__divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.75rem 0 0.25rem;
+  color: var(--hx-moss);
+  font-size: var(--hx-text-xs);
+}
+.auth__divider::before,
+.auth__divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--hx-line);
+}
+
+/* A choice of one, as bordered options with a short explanation each. */
+.choice-cards {
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.choice-cards__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.6rem;
+}
+.choice-cards__option {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.15rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--hx-line);
+  border-radius: var(--hx-radius-control);
+  background: var(--hx-surface);
+  cursor: pointer;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.choice-cards__option:hover {
+  border-color: var(--hx-line-strong);
+}
+.choice-cards__option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.choice-cards__option:has(input:checked) {
+  border-color: var(--hx-ink);
+  box-shadow: inset 0 0 0 1px var(--hx-ink);
+}
+.choice-cards__option:has(input:focus-visible) {
+  outline: 2px solid var(--hx-ink);
+  outline-offset: 2px;
+}
+.choice-cards__label {
+  font-weight: 600;
+}
+.choice-cards__hint {
+  color: var(--hx-moss);
+  font-size: var(--hx-text-xs);
+}
+.sso-providers {
+  margin: 1rem 0 0;
+  padding-left: 1.1rem;
+  font-size: var(--hx-text-sm);
+  line-height: 1.5;
+}
+.sso-providers li + li {
+  margin-top: 0.35rem;
+}

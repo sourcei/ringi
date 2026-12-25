@@ -85,6 +85,7 @@ type Service struct {
 	opts    Options
 	limits  AccountLimiter
 	jobs    Enqueuer
+	sso     *ssoState
 }
 
 // AccountLimiter counts failed logins per account, so password guessing
@@ -291,6 +292,13 @@ func (s *Service) login(ctx context.Context, slug, email, password string) (Toke
 
 	var pair TokenPair
 	err = s.db.InTx(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) error {
+		// Checked after the password, so it reveals nothing about accounts.
+		if blocked, err := s.passwordBlocked(ctx, store.New(tx), tenantID, row.ID); err != nil || blocked {
+			if blocked {
+				return ErrSSORequired
+			}
+			return err
+		}
 		var err error
 		pair, err = s.startSession(ctx, tx, tenantID, row.ID, ids.New(), s.clock.Now())
 		if err != nil {
@@ -512,6 +520,8 @@ type SignInOrganisation struct {
 	Slug, Name string
 	// Implied is true when the address or the server default chose it.
 	Implied bool
+	// SSO is set when the organisation offers single sign-on.
+	SSO *SignInSSO
 }
 
 // ErrNoSignInOrganisation means the sign-in page must ask for the organisation.
@@ -532,7 +542,20 @@ func (s *Service) SignInOrganisationFor(ctx context.Context, slug, host string) 
 	var out SignInOrganisation
 	err = s.db.InTx(ctx, id, func(ctx context.Context, tx pgx.Tx) error {
 		t, err := s.tenants.Get(ctx, tx, id)
+		if err != nil {
+			return err
+		}
 		out = SignInOrganisation{Slug: t.Slug, Name: t.Name, Implied: implied}
+		if s.sso == nil {
+			return nil
+		}
+		set, err := store.New(tx).GetSsoSettings(ctx, id)
+		if db.IsNoRows(err) {
+			return nil
+		}
+		if err == nil && set.Mode != SSOOff {
+			out.SSO = &SignInSSO{Label: set.Label, Required: set.Mode == SSORequired}
+		}
 		return err
 	})
 	return out, err

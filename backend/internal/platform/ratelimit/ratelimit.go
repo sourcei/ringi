@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/sourcei/ringi/backend/internal/platform/kv"
@@ -72,8 +73,10 @@ type Rule struct {
 	Name   string
 	Method string
 	Path   string
-	Limit  int
-	Window time.Duration
+	// PathPrefix matches every path under it instead of Path exactly.
+	PathPrefix string
+	Limit      int
+	Window     time.Duration
 }
 
 // Middleware enforces rules per client IP, answering 429 with Retry-After.
@@ -86,6 +89,9 @@ func Middleware(l *Limiter, clientIP func(*http.Request) string, rules ...Rule) 
 			ip := clientIP(r)
 			for _, rule := range rules {
 				if rule.Path != "" && (r.Method != rule.Method || r.URL.Path != rule.Path) {
+					continue
+				}
+				if rule.PathPrefix != "" && (r.Method != rule.Method || !strings.HasPrefix(r.URL.Path, rule.PathPrefix)) {
 					continue
 				}
 				if ok, retry := l.Hit(r.Context(), rule.Name+":"+ip, rule.Limit, rule.Window); !ok {

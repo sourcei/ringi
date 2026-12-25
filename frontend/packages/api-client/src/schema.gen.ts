@@ -213,6 +213,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/sso/{slug}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start single sign-on for an organisation (browser navigation)
+         * @description Redirects the browser to the organisation's identity provider. Sets a
+         *     short-lived `ringi_sso` cookie that ties the sign-in to this browser.
+         *     When single sign-on is off or the provider can't be reached, redirects
+         *     back to the sign-in page with `sso_error`.
+         */
+        get: operations["startSso"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/sso/{slug}/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where the identity provider returns the browser
+         * @description Register this address as the redirect URI at the identity provider.
+         *     On success, redirects to `/sso/complete?code=…` in the web app, where
+         *     the one-time code is exchanged for a session. On failure, redirects to
+         *     the sign-in page with `sso_error` set to `sso_cancelled`, `sso_failed`,
+         *     `sso_disabled` or `sso_no_account`.
+         */
+        get: operations["ssoCallback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/sso/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange the one-time single sign-on code for a session
+         * @description The code is valid once, for a minute, and only in the browser that
+         *     started the sign-in. The refresh token is set as the `ringi_refresh`
+         *     cookie and is not returned in the body.
+         */
+        post: operations["exchangeSsoCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies": {
         parameters: {
             query?: never;
@@ -248,6 +317,34 @@ export interface paths {
          * @description Sets the default palette for everyone in the organisation. People can still choose another palette, and light or dark, on their own device.
          */
         put: operations["updateOrganisationAppearance"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisation/sso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the organisation's single sign-on settings (tenant admins)
+         * @description The client secret is never returned; `client_secret_set` says whether one is stored.
+         */
+        get: operations["getSsoSettings"];
+        /**
+         * Replace the organisation's single sign-on settings (tenant admins)
+         * @description When `mode` is `optional` or `required`, the issuer's OpenID Connect
+         *     discovery document is fetched first; if that fails the settings are
+         *     not saved (422, field `issuer`, code `discovery_failed`). Leave
+         *     `client_secret` out to keep the stored one. In `required` mode,
+         *     password sign-in works only for tenant admins.
+         */
+        put: operations["updateSsoSettings"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1737,6 +1834,43 @@ export interface components {
          * @enum {string}
          */
         Palette: "slate" | "paper";
+        /**
+         * @description `off`: password sign-in only. `optional`: single sign-on or password.
+         *     `required`: single sign-on only, except tenant admins, who keep
+         *     password sign-in in case the provider is unavailable.
+         * @enum {string}
+         */
+        SsoMode: "off" | "optional" | "required";
+        SsoSettings: {
+            mode: components["schemas"]["SsoMode"];
+            /** @description Name on the sign-in button, such as "Google" or "Microsoft" */
+            label: string;
+            /** @description OpenID Connect issuer URL */
+            issuer: string;
+            client_id: string;
+            client_secret_set: boolean;
+            /** @description Email domains whose people may sign in this way */
+            allowed_domains: string[];
+            /** @description The address to register at the identity provider */
+            redirect_uri: string;
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        SsoSettingsInput: {
+            mode: components["schemas"]["SsoMode"];
+            label: string;
+            issuer: string;
+            client_id: string;
+            /** @description Write-only. Leave out to keep the stored secret. */
+            client_secret?: string;
+            allowed_domains: string[];
+        };
+        SignInSso: {
+            /** @description Name on the sign-in button */
+            label: string;
+            /** @description True when people sign in only this way (tenant admins can still use a password) */
+            required: boolean;
+        };
         OrganisationAppearance: {
             palette: components["schemas"]["Palette"];
         };
@@ -1810,6 +1944,7 @@ export interface components {
             name: string;
             /** @description True when it comes from the address or server default, so the page needn't ask */
             implied: boolean;
+            sso?: components["schemas"]["SignInSso"];
         };
         TokenInput: {
             token: string;
@@ -2944,6 +3079,9 @@ export interface components {
         /** @description Opaque cursor from a previous page's next_cursor */
         Cursor: string;
         Limit: number;
+        /** @description The organisation's sign-in name */
+        OrgSlug: string;
+        SsoCookie: string;
         RefreshCookie: string;
         ReportFormat: "json" | "csv";
         /** @description Date to compute balances on (default today in the tenant's time zone) */
@@ -3254,6 +3392,93 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    startSso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The organisation's sign-in name */
+                slug: components["parameters"]["OrgSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description To the identity provider, or back to the sign-in page with an error */
+            302: {
+                headers: {
+                    Location: string;
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    ssoCallback: {
+        parameters: {
+            query?: {
+                code?: string;
+                state?: string;
+                error?: string;
+                error_description?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The organisation's sign-in name */
+                slug: components["parameters"]["OrgSlug"];
+            };
+            cookie?: {
+                ringi_sso?: components["parameters"]["SsoCookie"];
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description To the web app, with a one-time code or an error */
+            302: {
+                headers: {
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    exchangeSsoCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                ringi_sso?: components["parameters"]["SsoCookie"];
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenInput"];
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            200: {
+                headers: {
+                    /** @description The refresh token as an HttpOnly cookie (ringi_refresh) */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenPair"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     listCompanies: {
         parameters: {
             query?: {
@@ -3354,6 +3579,53 @@ export interface operations {
                     "application/json": components["schemas"]["OrganisationAppearance"];
                 };
             };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getSsoSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SsoSettings"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateSsoSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SsoSettingsInput"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SsoSettings"];
+                };
+            };
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

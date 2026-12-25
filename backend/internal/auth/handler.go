@@ -247,5 +247,9 @@ func (h *Handler) GetSignInOrganisation(ctx context.Context, req api.GetSignInOr
 	if err != nil {
 		return nil, err
 	}
-	return api.GetSignInOrganisation200JSONResponse{Slug: o.Slug, Name: o.Name, Implied: o.Implied}, nil
+	out := api.GetSignInOrganisation200JSONResponse{Slug: o.Slug, Name: o.Name, Implied: o.Implied}
+	if o.SSO != nil {
+		out.Sso = &api.SignInSso{Label: o.SSO.Label, Required: o.SSO.Required}
+	}
+	return out, nil
 }

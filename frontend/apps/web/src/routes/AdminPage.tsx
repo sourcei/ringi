@@ -11,14 +11,18 @@ import { OrgList } from "./admin/OrgList";
 import { SetupGuide } from "./admin/SetupGuide";
 import { PalettePicker } from "../layout/PalettePicker";
 import { setOrganisationPalette, type Palette } from "../theme";
+import { countryOptions, currencyOptions } from "../i18n/regions";
 
 const opt = (v: string) => (v === "" ? undefined : v);
 const num = (v: string) => (v === "" ? undefined : Number(v));
 const header = () => ({ "Idempotency-Key": idempotencyKey() });
 
 export function AdminPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { hasRole } = useAuth();
   const org = useOrgLists();
+  const countries = countryOptions(i18n.language);
+  const currencies = currencyOptions(i18n.language);
   const companyOptions = org.companies.map((c) => ({ value: c.id, label: c.name }));
   const calendarOptions = org.calendars.map((c) => ({ value: c.id, label: c.name }));
   const companyName = (id: string) => org.companies.find((c) => c.id === id)?.name ?? "";
@@ -44,6 +48,11 @@ export function AdminPage() {
           <Link className="hx-button hx-button--secondary" to="/admin/requests">
             {t("nav.requests")}
           </Link>
+          {hasRole("tenant_admin") ? (
+            <Link className="hx-button hx-button--secondary" to="/admin/sso">
+              {t("admin.ssoLink")}
+            </Link>
+          ) : null}
         </nav>
       </header>
 
@@ -65,8 +74,8 @@ export function AdminPage() {
         fields={[
           { name: "name", label: t("org.name"), required: true },
           { name: "legal_name", label: t("org.legalName") },
-          { name: "country_code", label: t("org.country"), hint: t("org.countryHint"), required: true },
-          { name: "currency_code", label: t("org.currency"), hint: t("org.currencyHint"), required: true },
+          { name: "country_code", label: t("org.country"), type: "select", options: countries, placeholder: t("org.chooseCountry"), required: true },
+          { name: "currency_code", label: t("org.currency"), type: "select", options: currencies, placeholder: t("org.chooseCurrency"), required: true },
         ]}
         toForm={(c) => ({ name: c?.name ?? "", legal_name: c?.legal_name ?? "", country_code: c?.country_code ?? "", currency_code: c?.currency_code ?? "" })}
         create={(f) =>
@@ -171,7 +180,7 @@ export function AdminPage() {
         ]}
         fields={[
           { name: "name", label: t("org.name"), required: true },
-          { name: "country_code", label: t("org.country"), hint: t("org.countryHint") },
+          { name: "country_code", label: t("org.country"), type: "select", options: countries, placeholder: t("org.noCountry") },
         ]}
         toForm={(c) => ({ name: c?.name ?? "", country_code: c?.country_code ?? "" })}
         create={(f) => unwrap(api.POST("/holiday-calendars", { params: { header: header() }, body: { name: f.name, country_code: opt(f.country_code.toUpperCase()) } }))}

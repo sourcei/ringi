@@ -62,7 +62,16 @@
     "submit": "Sign in",
     "forgot": "Forgot your password?",
     "changeOrg": "Not your organisation?",
-    "titleOrg": "Sign in to {{name}}"
+    "titleOrg": "Sign in to {{name}}",
+    "ssoButton": "Continue with {{label}}",
+    "ssoOr": "or use your password",
+    "ssoAdminPassword": "Organisation admin? Sign in with a password",
+    "ssoErrors": {
+      "sso_cancelled": "Sign-in was cancelled. Try again when you're ready.",
+      "sso_failed": "Single sign-on didn't complete. Try again; if it keeps failing, tell your administrator.",
+      "sso_disabled": "Single sign-on isn't turned on for this organisation.",
+      "sso_no_account": "There's no Ringi account for that sign-in. Ask HR to add you, using your work email."
+    }
   },
   "register": {
     "title": "Create your organisation",
@@ -136,7 +145,8 @@
     "leaveLink": "Leave types and policies",
     "shiftsLink": "Shifts and rosters",
     "signInLinkTitle": "Your sign-in link",
-    "signInLinkHelp": "Share this with everyone in your organisation. Opening it signs them in to this organisation without typing its identifier; they can bookmark it or add it to their home screen."
+    "signInLinkHelp": "Share this with everyone in your organisation. Opening it signs them in to this organisation without typing its identifier; they can bookmark it or add it to their home screen.",
+    "ssoLink": "Single sign-on"
   },
   "notFound": {
     "title": "Page not found",
@@ -230,7 +240,12 @@
     "invalid_link": "This link is not valid. It may have been used or have expired.",
     "already_active": "This person has already set a password and can sign in.",
     "employee_exited": "This person has left. Bring them back before inviting them.",
-    "invite_email_mismatch": "Use the email address the invitation was sent to."
+    "invite_email_mismatch": "Use the email address the invitation was sent to.",
+    "sso_required": "Your organisation signs in with single sign-on. Use the button above.",
+    "invalid_sso_code": "This sign-in has expired. Please start again.",
+    "discovery_failed": "Ringi couldn't read this provider's settings. Check the issuer URL.",
+    "invalid_url": "Enter a full web address, starting with https://.",
+    "invalid_domain": "Enter domains like example.com, separated by commas."
   },
   "common": {
     "save": "Save",
@@ -255,9 +270,10 @@
     "companiesEmpty": "No companies yet. Add the legal entity your people are employed by.",
     "addCompany": "Add company",
     "country": "Country",
-    "countryHint": "Two-letter ISO code, for example IN or AE",
+    "chooseCountry": "Choose a country",
+    "noCountry": "No country",
     "currency": "Currency",
-    "currencyHint": "Three-letter ISO code, for example INR or AED",
+    "chooseCurrency": "Choose a currency",
     "branches": "Branches",
     "branchesEmpty": "No branches yet. A branch sets the time zone, holidays and check-in location for the people working there.",
     "addBranch": "Add branch",
@@ -423,7 +439,6 @@
     "state": "State or emirate",
     "postalCode": "Postal code",
     "country": "Country",
-    "countryHint": "Two-letter code, for example IN",
     "emergencyTitle": "Emergency contacts",
     "contactN": "Contact {{n}}",
     "contactName": "Name",
@@ -959,5 +974,52 @@
   },
   "about": {
     "version": "Ringi {{version}}"
+  },
+  "sso": {
+    "signingIn": "Signing you in",
+    "wait": "One moment.",
+    "failedTitle": "Sign-in didn't complete",
+    "missingCode": "This page needs a sign-in code. Start again from the sign-in page.",
+    "backToSignIn": "Back to sign-in"
+  },
+  "ssoAdmin": {
+    "title": "Single sign-on",
+    "lede": "Let people sign in with your organisation's own accounts, such as Google Workspace or Microsoft Entra ID. Only people who already have a Ringi account can sign in this way.",
+    "providerTitle": "1. Register Ringi with your provider",
+    "providerHelp": "Create an OpenID Connect web application at your identity provider and add this redirect URI. The provider then gives you a client ID and a client secret.",
+    "copyRedirect": "Copy redirect URI",
+    "hintGoogle": "Google Workspace: Google Cloud console, Credentials, OAuth client ID (Web application). Issuer: https://accounts.google.com",
+    "hintMicrosoft": "Microsoft Entra ID: App registrations, New registration (single tenant). Issuer: https://login.microsoftonline.com/<your tenant ID>/v2.0. Add the optional email claim to the ID token.",
+    "hintOther": "Okta, Keycloak, Auth0, Zitadel and others: use the issuer URL from the provider's OpenID Connect settings.",
+    "settingsTitle": "2. Connect it",
+    "mode": "Sign-in",
+    "modes": {
+      "off": "Off",
+      "optional": "Optional",
+      "required": "Required"
+    },
+    "modeHints": {
+      "off": "Passwords only.",
+      "optional": "Single sign-on or a password.",
+      "required": "Single sign-on only. Organisation admins keep their password."
+    },
+    "requiredNote": "Everyone except organisation admins must use single sign-on, and password reset emails stop for them. Admins keep their password so you can still get in if the provider is down.",
+    "label": "Button name",
+    "labelHint": "Shown as \"Continue with …\" on the sign-in page, for example Google or Microsoft.",
+    "issuer": "Issuer URL",
+    "issuerHint": "Ringi checks this address when you save.",
+    "clientId": "Client ID",
+    "clientSecret": "Client secret",
+    "clientSecretHint": "Stored encrypted. It isn't shown again after you save.",
+    "clientSecretKept": "A secret is saved. Leave this empty to keep it, or enter a new one to replace it.",
+    "domains": "Allowed email domains",
+    "domainsHint": "Only people with an email address at these domains can sign in, for example example.com. List subdomains separately.",
+    "save": "Save",
+    "saved": {
+      "off": "Saved. Single sign-on is off.",
+      "optional": "Saved. People can now sign in with single sign-on.",
+      "required": "Saved. Single sign-on is now required."
+    },
+    "lastChanged": "Last changed {{date}}."
   }
 }

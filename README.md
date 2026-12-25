@@ -81,6 +81,7 @@ One server can host a single company or many separate organisations, with each o
 ### Security
 
 - Organisations are created by invitation only
+- Single sign-on with OpenID Connect (Google Workspace, Microsoft Entra ID, Okta, Keycloak and others), set up by each organisation's admins in the app; optional or required
 - Password reset by email; a reset signs the person out on every device
 - Short-lived access tokens in memory and refresh tokens in an HttpOnly, SameSite=Strict cookie
 - Rate limits on sign-in, sign-up and token refresh, and a pause after repeated failed sign-ins
@@ -251,6 +252,18 @@ ringi grant-platform-admin <organisation> <email>
 
 With the dedicated processes, run the same commands through the `api` binary, for example `docker compose run --rm api invite-organisation owner@example.com`.
 
+### Single sign-on
+
+Each organisation connects its own identity provider in the app, under **Admin console, Single sign-on** (tenant admins only). Nothing is configured on the server.
+
+1. Register an OpenID Connect web application at the provider, with the redirect URI shown on that page: `<RINGI_PUBLIC_URL>/api/v1/auth/sso/<organisation>/callback`.
+2. Enter the issuer URL, client ID and client secret, and the email domains whose people may sign in. Ringi fetches the issuer's discovery document when you save.
+3. Choose **Optional** (single sign-on or a password) or **Required** (single sign-on only; tenant admins keep their password in case the provider is down).
+
+Only people who already have a Ringi account can sign in: the first time by a verified email at an allowed domain, afterwards by the provider's account ID. The client secret is encrypted with the organisation's key and never shown again.
+
+The server only calls identity providers on public addresses. For an in-house provider on a private network, such as Keycloak on the LAN, set `RINGI_SSO_ALLOW_PRIVATE_ISSUERS=true`.
+
 ### Upgrading
 
 Back up the database, replace the binary or image tag, and apply migrations: `ringi serve --migrate`, `ringi migrate up`, or the `migrate` service in Docker Compose.
@@ -280,6 +293,7 @@ Every binary reads settings from environment variables. A `.env` file in the wor
 | `RINGI_HTTP_ADDR` | `:8080` | API listen address |
 | `RINGI_METRICS_ADDR` | `:9090` | Prometheus metrics address |
 | `RINGI_PUBLIC_URL` | `http://localhost:3000` | Public address of the web app, used in emailed links |
+| `RINGI_SSO_ALLOW_PRIVATE_ISSUERS` | `false` | Let organisations use an identity provider on a private address or plain HTTP, such as an in-house Keycloak |
 | `RINGI_SOURCE_URL` | `https://github.com/sourcei/ringi` | Source code address returned by `GET /api/v1/about`. If you run a modified version, point it at your modified source (AGPL-3.0) |
 | `RINGI_DEFAULT_TENANT` | | Organisation used when none is given (single-company installs) |
 | `RINGI_BASE_DOMAIN` | | Resolve organisations from subdomains, e.g. `acme.hr.example.com` |
