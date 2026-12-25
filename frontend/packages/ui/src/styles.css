@@ -234,6 +234,9 @@ a:hover {
 /* Text field -------------------------------------------------------------- */
 .hx-field {
   display: grid;
+  /* Side by side in a form grid, fields line up at the top even when a
+     neighbour shows a hint or an error. */
+  align-content: start;
   gap: 0.4rem;
   margin-bottom: 1.15rem;
 }

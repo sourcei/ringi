@@ -118,16 +118,18 @@ func start(ctx context.Context) (*Env, error) {
 // Config returns a configuration suitable for tests (fast password hashing).
 func Config() config.Config {
 	return config.Config{
-		Env:             "test",
-		PublicURL:       "https://hr.example.com",
-		SourceURL:       "https://git.example.com/acme/ringi",
-		JWTSecret:       []byte("test-secret-test-secret-test-secret-0123"),
-		AccessTokenTTL:  15 * time.Minute,
-		RefreshTokenTTL: 24 * time.Hour,
-		Argon2:          config.Argon2Params{MemoryKiB: 1024, Iterations: 1, Parallelism: 1},
-		MasterKey:       []byte("test-master-key-0123456789abcdef"),
-		Storage:         storage.Config{Driver: "local", Dir: filepath.Join(os.TempDir(), "ringi-test-files")},
-		MaxUploadBytes:  1 << 20,
+		Env:       "test",
+		PublicURL: "https://hr.example.com",
+		SourceURL: "https://git.example.com/acme/ringi",
+		// Tests run a fake identity provider on 127.0.0.1.
+		SSOAllowPrivateIssuers: true,
+		JWTSecret:              []byte("test-secret-test-secret-test-secret-0123"),
+		AccessTokenTTL:         15 * time.Minute,
+		RefreshTokenTTL:        24 * time.Hour,
+		Argon2:                 config.Argon2Params{MemoryKiB: 1024, Iterations: 1, Parallelism: 1},
+		MasterKey:              []byte("test-master-key-0123456789abcdef"),
+		Storage:                storage.Config{Driver: "local", Dir: filepath.Join(os.TempDir(), "ringi-test-files")},
+		MaxUploadBytes:         1 << 20,
 	}
 }
 

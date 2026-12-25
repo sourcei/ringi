@@ -45,7 +45,7 @@ export function refreshTokens(): Promise<boolean> {
 // The API is served from the same origin (Vite proxy in development, the web
 // container's reverse proxy in production). An absolute URL is required by the
 // Fetch Request constructor outside a browser page (e.g. in tests).
-const baseUrl = new URL(import.meta.env.VITE_API_BASE_URL ?? "/api/v1", window.location.origin).toString().replace(/\/$/, "");
+export const baseUrl = new URL(import.meta.env.VITE_API_BASE_URL ?? "/api/v1", window.location.origin).toString().replace(/\/$/, "");
 
 export const api = createRingiClient({
   baseUrl,

@@ -51,8 +51,13 @@ type Config struct {
 	// SourceURL is where users get this server's source code (AGPL-3.0
 	// section 13). Point it at your fork if you run a modified version.
 	SourceURL string
-	SMTP      SMTP
-	Push      Push
+	// SSOAllowPrivateIssuers lets organisations use an identity provider on a
+	// private network address (and plain HTTP), such as an in-house Keycloak.
+	// Off by default: issuer URLs come from organisation admins, and the
+	// server must not be steered into calling internal services.
+	SSOAllowPrivateIssuers bool
+	SMTP                   SMTP
+	Push                   Push
 
 	// RateLimit turns request limits on (Redis-backed).
 	RateLimit bool
@@ -100,21 +105,22 @@ type Argon2Params struct {
 func Load() (Config, error) {
 	var errs []error
 	c := Config{
-		Env:                  env("RINGI_ENV", "development"),
-		HTTPAddr:             env("RINGI_HTTP_ADDR", ":8080"),
-		MetricsAddr:          env("RINGI_METRICS_ADDR", ":9090"),
-		LogLevel:             env("RINGI_LOG_LEVEL", "info"),
-		LogFormat:            env("RINGI_LOG_FORMAT", "json"),
-		DatabaseURL:          os.Getenv("RINGI_DATABASE_URL"),
-		MigrationDatabaseURL: os.Getenv("RINGI_MIGRATION_DATABASE_URL"),
-		RedisAddr:            env("RINGI_REDIS_ADDR", "localhost:6379"),
-		RedisPassword:        os.Getenv("RINGI_REDIS_PASSWORD"),
-		BaseDomain:           strings.ToLower(os.Getenv("RINGI_BASE_DOMAIN")),
-		DefaultTenant:        os.Getenv("RINGI_DEFAULT_TENANT"),
-		AccessTokenTTL:       envDuration("RINGI_ACCESS_TOKEN_TTL", 15*time.Minute, &errs),
-		RefreshTokenTTL:      envDuration("RINGI_REFRESH_TOKEN_TTL", 30*24*time.Hour, &errs),
-		PublicURL:            strings.TrimRight(env("RINGI_PUBLIC_URL", "http://localhost:3000"), "/"),
-		SourceURL:            env("RINGI_SOURCE_URL", "https://github.com/sourcei/ringi"),
+		Env:                    env("RINGI_ENV", "development"),
+		HTTPAddr:               env("RINGI_HTTP_ADDR", ":8080"),
+		MetricsAddr:            env("RINGI_METRICS_ADDR", ":9090"),
+		LogLevel:               env("RINGI_LOG_LEVEL", "info"),
+		LogFormat:              env("RINGI_LOG_FORMAT", "json"),
+		DatabaseURL:            os.Getenv("RINGI_DATABASE_URL"),
+		MigrationDatabaseURL:   os.Getenv("RINGI_MIGRATION_DATABASE_URL"),
+		RedisAddr:              env("RINGI_REDIS_ADDR", "localhost:6379"),
+		RedisPassword:          os.Getenv("RINGI_REDIS_PASSWORD"),
+		BaseDomain:             strings.ToLower(os.Getenv("RINGI_BASE_DOMAIN")),
+		DefaultTenant:          os.Getenv("RINGI_DEFAULT_TENANT"),
+		AccessTokenTTL:         envDuration("RINGI_ACCESS_TOKEN_TTL", 15*time.Minute, &errs),
+		RefreshTokenTTL:        envDuration("RINGI_REFRESH_TOKEN_TTL", 30*24*time.Hour, &errs),
+		PublicURL:              strings.TrimRight(env("RINGI_PUBLIC_URL", "http://localhost:3000"), "/"),
+		SourceURL:              env("RINGI_SOURCE_URL", "https://github.com/sourcei/ringi"),
+		SSOAllowPrivateIssuers: envBool("RINGI_SSO_ALLOW_PRIVATE_ISSUERS", false, &errs),
 		SMTP: SMTP{
 			Addr:     os.Getenv("RINGI_SMTP_ADDR"),
 			From:     env("RINGI_SMTP_FROM", "Ringi <no-reply@ringi.local>"),

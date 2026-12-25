@@ -5,12 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
-	"net"
 	"net/http"
-	"net/netip"
 	"net/url"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/SherClockHolmes/webpush-go"
@@ -25,6 +22,7 @@ import (
 	"github.com/sourcei/ringi/backend/internal/platform/ids"
 	"github.com/sourcei/ringi/backend/internal/platform/jobs"
 	"github.com/sourcei/ringi/backend/internal/platform/problem"
+	"github.com/sourcei/ringi/backend/internal/platform/safehttp"
 )
 
 // PushConfig reports whether push is available and its public key.
@@ -98,45 +96,9 @@ type vapidSender struct {
 	client *http.Client
 }
 
-// errBlockedAddress is returned when a push endpoint resolves to an address
-// the worker must not call.
-var errBlockedAddress = errors.New("notify: push endpoint resolves to a non-public address")
-
 // pushClient calls push services only on public addresses and never follows
-// redirects. Endpoints come from browsers (that is, from users), so without
-// this a user could make the worker send requests into the private network.
-func pushClient() *http.Client {
-	dialer := &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}
-	dialer.Control = func(_, address string, _ syscall.RawConn) error {
-		host, _, err := net.SplitHostPort(address)
-		if err != nil {
-			return err
-		}
-		ip, err := netip.ParseAddr(host)
-		if err != nil || !publicAddr(ip) {
-			return errBlockedAddress
-		}
-		return nil
-	}
-	transport := http.DefaultTransport.(*http.Transport).Clone()
-	transport.Proxy = nil
-	transport.DialContext = dialer.DialContext
-	return &http.Client{
-		Transport:     transport,
-		Timeout:       30 * time.Second,
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}
-}
-
-// publicAddr reports whether ip is a globally routable unicast address.
-func publicAddr(ip netip.Addr) bool {
-	ip = ip.Unmap()
-	if !ip.IsGlobalUnicast() || ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() {
-		return false
-	}
-	// Carrier-grade NAT (100.64.0.0/10) is not covered by IsPrivate.
-	return !netip.MustParsePrefix("100.64.0.0/10").Contains(ip)
-}
+// redirects. Endpoints come from browsers (that is, from users).
+func pushClient() *http.Client { return safehttp.PublicOnly(30 * time.Second) }
 
 func (v vapidSender) Send(ctx context.Context, sub Subscription, payload []byte) error {
 	res, err := webpush.SendNotificationWithContext(ctx, payload, &webpush.Subscription{Endpoint: sub.Endpoint, Keys: webpush.Keys{P256dh: sub.P256dh, Auth: sub.Auth}},

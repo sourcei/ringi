@@ -21,6 +21,8 @@ interface AuthState {
   session: Session | null;
   hasRole: (...roles: Role[]) => boolean;
   login: (input: LoginInput) => Promise<void>;
+  /** Finishes single sign-on with the one-time code from the callback. */
+  completeSso: (code: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -74,6 +76,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus("authenticated");
   }, []);
 
+  const completeSso = useCallback(async (code: string) => {
+    // The browser sends the ringi_sso cookie that proves it started this sign-in.
+    const { data, error } = await api.POST("/auth/sso/exchange", { body: { token: code } });
+    if (!data) throw error;
+    storeTokens(data);
+    const s = await fetchSession();
+    if (!s) throw new Error("session unavailable after sign-on");
+    setSession(s);
+    setStatus("authenticated");
+  }, []);
+
   const logout = useCallback(async () => {
     await disablePush().catch(() => undefined);
     // The server revokes the session named by the cookie and clears it.
@@ -87,9 +100,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       hasRole: (...roles) => !!session && roles.some((r) => session.roles.includes(r)),
       login,
+      completeSso,
       logout,
     }),
-    [status, session, login, logout],
+    [status, session, login, completeSso, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -341,6 +341,101 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
 
+  /auth/sso/{slug}/start:
+    get:
+      tags: [auth]
+      operationId: startSso
+      summary: Start single sign-on for an organisation (browser navigation)
+      description: |
+        Redirects the browser to the organisation's identity provider. Sets a
+        short-lived `ringi_sso` cookie that ties the sign-in to this browser.
+        When single sign-on is off or the provider can't be reached, redirects
+        back to the sign-in page with `sso_error`.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/OrgSlug'
+      responses:
+        '302':
+          description: To the identity provider, or back to the sign-in page with an error
+          headers:
+            Location:
+              required: true
+              schema: {type: string}
+            Set-Cookie:
+              schema: {type: string}
+        '429':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /auth/sso/{slug}/callback:
+    get:
+      tags: [auth]
+      operationId: ssoCallback
+      summary: Where the identity provider returns the browser
+      description: |
+        Register this address as the redirect URI at the identity provider.
+        On success, redirects to `/sso/complete?code=…` in the web app, where
+        the one-time code is exchanged for a session. On failure, redirects to
+        the sign-in page with `sso_error` set to `sso_cancelled`, `sso_failed`,
+        `sso_disabled` or `sso_no_account`.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/OrgSlug'
+        - {name: code, in: query, schema: {type: string, maxLength: 4096}}
+        - {name: state, in: query, schema: {type: string, maxLength: 200}}
+        - {name: error, in: query, schema: {type: string, maxLength: 200}}
+        - {name: error_description, in: query, schema: {type: string, maxLength: 2000}}
+        - $ref: '#/components/parameters/SsoCookie'
+      responses:
+        '302':
+          description: To the web app, with a one-time code or an error
+          headers:
+            Location:
+              required: true
+              schema: {type: string}
+        '429':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /auth/sso/exchange:
+    post:
+      tags: [auth]
+      operationId: exchangeSsoCode
+      x-idempotency-exempt: true
+      summary: Exchange the one-time single sign-on code for a session
+      description: |
+        The code is valid once, for a minute, and only in the browser that
+        started the sign-in. The refresh token is set as the `ringi_refresh`
+        cookie and is not returned in the body.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/SsoCookie'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenInput'
+      responses:
+        '200':
+          description: Signed in
+          headers:
+            Set-Cookie:
+              description: The refresh token as an HttpOnly cookie (ringi_refresh)
+              schema: {type: string}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+
   /companies:
     get:
       tags: [org]
@@ -423,6 +518,49 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OrganisationAppearance'
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /organisation/sso:
+    get:
+      tags: [organisation]
+      operationId: getSsoSettings
+      summary: Get the organisation's single sign-on settings (tenant admins)
+      description: The client secret is never returned; `client_secret_set` says whether one is stored.
+      responses:
+        '200':
+          description: The settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SsoSettings'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      tags: [organisation]
+      operationId: updateSsoSettings
+      summary: Replace the organisation's single sign-on settings (tenant admins)
+      description: |
+        When `mode` is `optional` or `required`, the issuer's OpenID Connect
+        discovery document is fetched first; if that fails the settings are
+        not saved (422, field `issuer`, code `discovery_failed`). Leave
+        `client_secret` out to keep the stored one. In `required` mode,
+        password sign-in works only for tenant admins.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SsoSettingsInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SsoSettings'
+        '422':
+          $ref: '#/components/responses/Problem'
         default:
           $ref: '#/components/responses/Problem'
 
@@ -2718,6 +2856,17 @@ components:
         minimum: 1
         maximum: 200
         default: 50
+    OrgSlug:
+      name: slug
+      in: path
+      required: true
+      description: The organisation's sign-in name
+      schema: {type: string, minLength: 1, maxLength: 63}
+    SsoCookie:
+      name: ringi_sso
+      in: cookie
+      required: false
+      schema: {type: string, maxLength: 200}
     RefreshCookie:
       name: ringi_refresh
       in: cookie
@@ -2811,6 +2960,73 @@ components:
       description: >
         Colour palette of the web app. slate is cool grey and navy; paper is
         warm paper and ink. Both have light and dark versions.
+    SsoMode:
+      type: string
+      enum: ['off', optional, required]
+      description: |
+        `off`: password sign-in only. `optional`: single sign-on or password.
+        `required`: single sign-on only, except tenant admins, who keep
+        password sign-in in case the provider is unavailable.
+    SsoSettings:
+      type: object
+      required: [mode, label, issuer, client_id, client_secret_set, allowed_domains, redirect_uri]
+      properties:
+        mode:
+          $ref: '#/components/schemas/SsoMode'
+        label:
+          type: string
+          description: Name on the sign-in button, such as "Google" or "Microsoft"
+        issuer:
+          type: string
+          description: OpenID Connect issuer URL
+        client_id:
+          type: string
+        client_secret_set:
+          type: boolean
+        allowed_domains:
+          type: array
+          items: {type: string}
+          description: Email domains whose people may sign in this way
+        redirect_uri:
+          type: string
+          description: The address to register at the identity provider
+        updated_at:
+          type: string
+          format: date-time
+    SsoSettingsInput:
+      type: object
+      required: [mode, label, issuer, client_id, allowed_domains]
+      additionalProperties: false
+      properties:
+        mode:
+          $ref: '#/components/schemas/SsoMode'
+        label:
+          type: string
+          maxLength: 40
+        issuer:
+          type: string
+          maxLength: 500
+        client_id:
+          type: string
+          maxLength: 500
+        client_secret:
+          type: string
+          maxLength: 2000
+          description: Write-only. Leave out to keep the stored secret.
+        allowed_domains:
+          type: array
+          maxItems: 20
+          items: {type: string, maxLength: 253}
+    SignInSso:
+      type: object
+      required: [label, required]
+      properties:
+        label:
+          type: string
+          description: Name on the sign-in button
+        required:
+          type: boolean
+          description: True when people sign in only this way (tenant admins can still use a password)
     OrganisationAppearance:
       type: object
       required: [palette]
@@ -2919,6 +3135,8 @@ components:
         implied:
           type: boolean
           description: True when it comes from the address or server default, so the page needn't ask
+        sso:
+          $ref: '#/components/schemas/SignInSso'
     TokenInput:
       type: object
       required: [token]

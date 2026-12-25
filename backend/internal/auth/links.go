@@ -196,6 +196,10 @@ func (s *Service) RequestPasswordReset(ctx context.Context, p PasswordResetParam
 		if u.Status != "active" || u.PasswordHash == nil {
 			return nil
 		}
+		// A password they can't sign in with is no help.
+		if blocked, err := s.passwordBlocked(ctx, store.New(tx), tenantID, u.ID); err != nil || blocked {
+			return err
+		}
 		return s.issueLink(ctx, tx, u.ID, PurposePasswordReset, PasswordResetTTL)
 	})
 }

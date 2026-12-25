@@ -555,6 +555,34 @@ type ShiftType struct {
 	UpdatedAt      time.Time
 }
 
+type SsoLogin struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	StateHash     []byte
+	BrowserHash   []byte
+	Nonce         string
+	CodeVerifier  string
+	CreatedAt     time.Time
+	ExpiresAt     time.Time
+	UserID        *uuid.UUID
+	CodeHash      []byte
+	CodeExpiresAt *time.Time
+	UsedAt        *time.Time
+}
+
+type SsoSetting struct {
+	TenantID        uuid.UUID
+	Mode            string
+	Label           string
+	Issuer          string
+	ClientID        string
+	ClientSecretEnc []byte
+	AllowedDomains  []string
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	UpdatedBy       *uuid.UUID
+}
+
 type Tenant struct {
 	ID        uuid.UUID
 	Name      string
@@ -583,6 +611,16 @@ type User struct {
 	Status       string
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+}
+
+type UserIdentity struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	UserID      uuid.UUID
+	Issuer      string
+	Subject     string
+	CreatedAt   time.Time
+	LastLoginAt time.Time
 }
 
 type UserRole struct {

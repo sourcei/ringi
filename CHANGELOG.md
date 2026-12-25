@@ -6,6 +6,20 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Single sign-on:** organisations can let people sign in with their own
+  identity provider over OpenID Connect (Google Workspace, Microsoft Entra ID,
+  Okta, Keycloak and others). Tenant admins set it up under Admin console,
+  Single sign-on: issuer, client ID, client secret (encrypted, never shown
+  again) and allowed email domains. It can be optional or required; when
+  required, only tenant admins can still use a password, and password reset
+  emails stop for everyone else. Only people who already have an account can
+  sign in. Sign-ins use PKCE, a nonce and a cookie tying the sign-in to the
+  browser, and refusals are recorded in the audit log.
+- `RINGI_SSO_ALLOW_PRIVATE_ISSUERS` lets organisations use an identity provider
+  on a private network.
+
 ## [1.0.1] - 2026-12-28
 
 ### Added

@@ -8,6 +8,7 @@ import { api } from "../../api/client";
 import { fieldErrors, problemMessage } from "../../api/errors";
 import { idempotencyKey, unwrap } from "../../api/query";
 import { formatDate, formatDateTime } from "../../i18n/format";
+import { countryOptions } from "../../i18n/regions";
 import { AppearanceSettings } from "../../layout/AppearanceSettings";
 import { BankFields, IdFields, MaskedSensitive, type BankValue, type IdValue } from "../people/SensitiveSummary";
 
@@ -126,7 +127,7 @@ const emptyAddress = (kind: Address["kind"]): Address => ({ kind, line1: "", cit
 const emptyContact = (): Emergency => ({ name: "", relationship: "", phone: "" });
 
 function ContactsEditor({ initial }: { initial: Contacts }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const [addr, setAddr] = useState<Address>(initial.addresses.find((a) => a.kind === "current_address") ?? emptyAddress("current_address"));
   const [people, setPeople] = useState<Emergency[]>(initial.emergency_contacts.length ? initial.emergency_contacts : [emptyContact()]);
@@ -162,10 +163,10 @@ function ContactsEditor({ initial }: { initial: Contacts }) {
           <TextField label={t("profile.city")} value={addr.city} onChange={setA("city")} error={errs["addresses.0.city"]} />
           <TextField label={t("profile.state")} value={addr.state ?? ""} onChange={setA("state")} />
           <TextField label={t("profile.postalCode")} value={addr.postal_code ?? ""} onChange={setA("postal_code")} />
-          <TextField
+          <SelectField
             label={t("profile.country")}
-            hint={t("profile.countryHint")}
-            maxLength={2}
+            placeholder={t("org.chooseCountry")}
+            options={countryOptions(i18n.language, addr.country_code || undefined)}
             value={addr.country_code}
             onChange={setA("country_code")}
             error={errs["addresses.0.country_code"]}

@@ -131,6 +131,7 @@ func NewServices(d Deps) (Services, error) {
 	if err != nil {
 		return Services{}, err
 	}
+	authSvc.EnableSSO(auth.SSOOptions{Keys: keyring, AllowPrivateIssuers: cfg.SSOAllowPrivateIssuers})
 	orgSvc := org.NewService(d.DB, d.Clock, recorder)
 	employees := employee.NewService(d.DB, d.Clock, recorder, authSvc, orgSvc, keyring)
 	notifier := notify.NewService(d.DB, d.Clock, d.Jobs)
@@ -243,6 +244,10 @@ func NewHandler(d Deps, svcs Services) (http.Handler, error) {
 			// The sign-in page looks the organisation up on every visit, so it
 			// shares the sign-in budget (offices share one address).
 			ratelimit.Rule{Name: "signinorg", Method: http.MethodGet, Path: authPath("organisation"), Limit: max(d.Config.LoginsPerMinute, 1), Window: time.Minute},
+			// Single sign-on: each step is one browser sign-in, so it shares
+			// the sign-in budget.
+			ratelimit.Rule{Name: "sso", Method: http.MethodGet, PathPrefix: authPath("sso/"), Limit: max(d.Config.LoginsPerMinute, 1), Window: time.Minute},
+			ratelimit.Rule{Name: "ssoexchange", Method: http.MethodPost, Path: authPath("sso/exchange"), Limit: max(d.Config.LoginsPerMinute, 1), Window: time.Minute},
 			ratelimit.Rule{Name: "orginvite", Method: http.MethodPost, Path: authPath("organisation-invites/lookup"), Limit: 30, Window: time.Minute},
 			ratelimit.Rule{Name: "all", Limit: 6000, Window: time.Minute},
 		))

@@ -2,15 +2,18 @@ import { Alert, Button, TextField } from "@ringi/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 
-import { api } from "../api/client";
+import { api, baseUrl } from "../api/client";
 import { problemMessage } from "../api/errors";
 import { useAuth } from "../auth/AuthProvider";
 import { forgetOrg, rememberOrg, rememberedOrg } from "../auth/rememberedOrg";
 import { AuthLayout } from "../layout/AuthLayout";
 import { PasswordField } from "../layout/PasswordField";
 import { LiveDay } from "../layout/LiveDay";
+import { rememberSsoReturn } from "./SsoCompletePage";
+
+const SSO_ERRORS = ["sso_cancelled", "sso_failed", "sso_disabled", "sso_no_account"] as const;
 
 export function LoginPage() {
   const { t } = useTranslation();
@@ -19,6 +22,8 @@ export function LoginPage() {
   const location = useLocation();
   const state = location.state as { from?: string; registered?: string; passwordSet?: string } | null;
   const { org: orgParam } = useParams();
+  const [search] = useSearchParams();
+  const ssoError = SSO_ERRORS.find((c) => c === search.get("sso_error"));
 
   // Which organisation, in order: the sign-in link (/login/acme), a page that
   // just named it, this device's last sign-in, then whatever the server
@@ -47,6 +52,18 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const sso = known?.sso;
+  // When sign-on is required, the password form is only for tenant admins,
+  // so it starts folded away.
+  const [showPassword, setShowPassword] = useState(false);
+  const passwordVisible = !sso?.required || showPassword;
+
+  function startSso() {
+    if (!known) return;
+    rememberSsoReturn(state?.from);
+    rememberOrg({ slug: known.slug, name: known.name });
+    window.location.assign(`${baseUrl}/auth/sso/${encodeURIComponent(known.slug)}/start`);
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -95,6 +112,24 @@ export function LoginPage() {
         {state?.registered && !error ? <Alert tone="success">{t("register.success")}</Alert> : null}
         {state?.passwordSet && !error ? <Alert tone="success">{t("setPassword.done")}</Alert> : null}
         {error ? <Alert tone="error">{error}</Alert> : null}
+        {ssoError && !error ? <Alert tone="error">{t(`login.ssoErrors.${ssoError}`)}</Alert> : null}
+        {sso ? (
+          <div className="auth__sso">
+            <Button type="button" className="auth__submit" onClick={startSso}>
+              {t("login.ssoButton", { label: sso.label })}
+            </Button>
+            {sso.required && !showPassword ? (
+              <p className="auth__switch">
+                <button type="button" className="link-button" onClick={() => setShowPassword(true)}>
+                  {t("login.ssoAdminPassword")}
+                </button>
+              </p>
+            ) : (
+              <p className="auth__divider"><span>{t("login.ssoOr")}</span></p>
+            )}
+          </div>
+        ) : null}
+        {passwordVisible ? (
         <form onSubmit={onSubmit} noValidate>
           {!known && askForOrg ? (
             <TextField
@@ -124,13 +159,16 @@ export function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
-          <Button type="submit" busy={busy} className="auth__submit">
+          <Button type="submit" busy={busy} variant={sso ? "secondary" : "primary"} className="auth__submit">
             {t("login.submit")}
           </Button>
         </form>
-        <p className="auth__switch">
-          <Link to="/forgot-password" state={{ tenant: known?.slug ?? tenant }}>{t("login.forgot")}</Link>
-        </p>
+        ) : null}
+        {passwordVisible ? (
+          <p className="auth__switch">
+            <Link to="/forgot-password" state={{ tenant: known?.slug ?? tenant }}>{t("login.forgot")}</Link>
+          </p>
+        ) : null}
     </AuthLayout>
   );
 }

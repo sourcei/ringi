@@ -25,6 +25,8 @@ import { PeoplePage } from "./routes/people/PeoplePage";
 import { ForgotPasswordPage, SetPasswordPage } from "./routes/PasswordPages";
 import { OrganisationsPage } from "./routes/platform/OrganisationsPage";
 import { RegisterPage } from "./routes/RegisterPage";
+import { SsoCompletePage } from "./routes/SsoCompletePage";
+import { SsoSettingsPage } from "./routes/admin/SsoSettingsPage";
 import { AttendanceReportPage, LeaveReportPage } from "./routes/reports/ReportsPage";
 
 const HR = ["hr_admin", "tenant_admin"] as const;
@@ -37,6 +39,8 @@ export const routes: RouteObject[] = [
   { path: "/forgot-password", element: <AnonymousOnly><ForgotPasswordPage /></AnonymousOnly> },
   // Reachable signed in too: someone may open an invitation on a shared device.
   { path: "/set-password", element: <SetPasswordPage /> },
+  // Single sign-on lands here with a one-time code.
+  { path: "/sso/complete", element: <SsoCompletePage /> },
   {
     element: <RequireAuth><AppLayout /></RequireAuth>,
     children: [
@@ -59,6 +63,7 @@ export const routes: RouteObject[] = [
       { path: "admin/calendars/:id", element: <RequireAuth roles={[...HR]}><CalendarPage /></RequireAuth> },
       { path: "admin/shifts", element: <RequireAuth roles={[...HR]}><ShiftsPage /></RequireAuth> },
       { path: "admin/leave", element: <RequireAuth roles={[...HR]}><LeaveSetupPage /></RequireAuth> },
+      { path: "admin/sso", element: <RequireAuth roles={["tenant_admin"]}><SsoSettingsPage /></RequireAuth> },
       { path: "admin/workflows", element: <RequireAuth roles={[...HR]}><WorkflowsPage /></RequireAuth> },
       { path: "organisations", element: <RequireAuth roles={["platform_admin"]}><OrganisationsPage /></RequireAuth> },
       { path: "admin/requests", element: <RequireAuth roles={[...HR]}><ChangeRequestsPage /></RequireAuth> },
