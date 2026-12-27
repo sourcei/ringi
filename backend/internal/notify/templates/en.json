@@ -3,7 +3,8 @@
     "profile_change": "profile change",
     "leave": "leave request",
     "leave_cancellation": "leave cancellation",
-    "attendance_regularization": "attendance correction"
+    "attendance_regularization": "attendance correction",
+    "timesheet": "timesheet"
   },
   "kinds": {
     "approval.task_assigned": {

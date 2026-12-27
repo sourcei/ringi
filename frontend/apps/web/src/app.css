@@ -2918,3 +2918,294 @@
 .sso-providers li + li {
   margin-top: 0.35rem;
 }
+
+/* Timesheets: tasks down the side, the week across, totals on the edges. */
+.request__meta {
+  display: block;
+  color: var(--hx-moss);
+  margin-top: 0.25rem;
+}
+.ts-week-nav {
+  flex-wrap: wrap;
+}
+.ts-week-nav__title {
+  min-width: 18ch;
+}
+.ts-week__status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.ts-week__flag {
+  color: var(--hx-seal);
+  font-weight: 600;
+  font-size: var(--hx-text-sm);
+}
+.ts-week__logged {
+  margin-left: auto;
+  color: var(--hx-moss);
+}
+.ts-week__logged strong {
+  color: var(--hx-ink);
+  font-size: var(--hx-text-md);
+  margin-left: 0.25rem;
+}
+.ts-grid-wrap {
+  position: relative;
+  overflow-x: auto;
+  margin-bottom: 1rem;
+  border: 1px solid var(--hx-line);
+  border-radius: var(--hx-radius-panel);
+  background: var(--hx-surface);
+}
+.ts-grid {
+  width: 100%;
+  min-width: 44rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.ts-grid th,
+.ts-grid td {
+  padding: 0.5rem 0.375rem;
+  border-bottom: 1px solid var(--hx-line);
+  text-align: center;
+  font-weight: 400;
+}
+.ts-grid thead th {
+  font-size: var(--hx-text-xs);
+  color: var(--hx-moss);
+  padding-top: 0.75rem;
+}
+.ts-grid__task {
+  text-align: left !important;
+  width: 15rem;
+  padding-left: 1rem !important;
+  position: sticky;
+  left: 0;
+  background: var(--hx-surface);
+  z-index: 1;
+}
+.ts-grid__task-name {
+  display: block;
+  font-weight: 600;
+  color: var(--hx-ink);
+}
+.ts-grid__project {
+  display: block;
+  font-size: var(--hx-text-xs);
+  color: var(--hx-moss);
+}
+.ts-grid__row-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.375rem;
+}
+.ts-grid__day {
+  width: 4.5rem;
+}
+.ts-grid__weekday {
+  display: block;
+}
+.ts-grid__date {
+  display: block;
+  font-size: var(--hx-text-md);
+  color: var(--hx-ink);
+  font-weight: 600;
+}
+.ts-grid__day.is-off .ts-grid__date {
+  color: var(--hx-holiday);
+}
+.ts-grid__total {
+  width: 5rem;
+  padding-right: 1rem !important;
+  text-align: right !important;
+  font-weight: 600;
+}
+.ts-grid__input,
+.ts-grid__note {
+  font: inherit;
+  width: 100%;
+  min-width: 3.5rem;
+  min-height: 2.5rem;
+  text-align: center;
+  border: 1px solid var(--hx-line);
+  border-radius: var(--hx-radius-control);
+  background: var(--hx-chalk);
+  color: var(--hx-ink);
+  padding: 0.25rem;
+}
+.ts-grid__note {
+  text-align: left;
+  font-size: var(--hx-text-xs);
+  min-height: 2rem;
+}
+.ts-grid__input:focus-visible,
+.ts-grid__note:focus-visible {
+  outline: 2px solid var(--hx-action);
+  outline-offset: 1px;
+  background: var(--hx-surface);
+}
+.ts-grid__input:disabled,
+.ts-grid__note:disabled {
+  background: transparent;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+.ts-grid__cell.is-invalid .ts-grid__input {
+  border-color: var(--hx-danger);
+  box-shadow: inset 0 0 0 1px var(--hx-danger);
+  background: var(--hx-danger-tint);
+}
+.ts-grid__notes th,
+.ts-grid__notes td {
+  padding-top: 0;
+}
+.ts-grid__notes-label {
+  font-size: var(--hx-text-xs);
+  color: var(--hx-moss);
+}
+.ts-grid__note-text {
+  display: block;
+  text-align: left;
+  font-size: var(--hx-text-xs);
+  color: var(--hx-moss);
+}
+.ts-grid tfoot th,
+.ts-grid tfoot td {
+  border-bottom: 0;
+}
+.ts-grid__sum > * {
+  font-weight: 600;
+  border-top: 2px solid var(--hx-ink);
+}
+.ts-grid__grand {
+  text-align: right !important;
+  padding-right: 1rem !important;
+  font-size: var(--hx-text-md);
+}
+.ts-grid__attended > * {
+  color: var(--hx-moss);
+  font-size: var(--hx-text-sm);
+  padding-bottom: 0.75rem;
+}
+/* A day where logged time and attendance disagree: the seal's mark. */
+.ts-grid__attended td.has-warning {
+  color: var(--hx-seal);
+  font-weight: 600;
+  box-shadow: inset 0 3px 0 var(--hx-seal);
+}
+.ts-link {
+  font: inherit;
+  font-size: var(--hx-text-xs);
+  background: none;
+  border: 0;
+  padding: 0.25rem 0;
+  color: var(--hx-action);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.ts-link.has-notes::after {
+  content: " •";
+}
+.ts-add {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+.ts-add .hx-field {
+  min-width: min(100%, 22rem);
+}
+.ts-hint {
+  font-size: var(--hx-text-sm);
+}
+.ts-unsaved {
+  color: var(--hx-moss);
+  font-style: italic;
+  margin: 0.5rem 0 0;
+}
+.ts-warnings {
+  border-left: 3px solid var(--hx-seal);
+  background: var(--hx-seal-tint);
+  padding: 0.75rem 1rem;
+  border-radius: 0 var(--hx-radius-control) var(--hx-radius-control) 0;
+  margin: 1rem 0;
+}
+.ts-warnings__title {
+  font-size: var(--hx-text-md);
+  margin: 0 0 0.25rem;
+}
+.ts-warnings p {
+  margin: 0 0 0.5rem;
+}
+.ts-warnings ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+.ts-history {
+  margin-top: 2rem;
+}
+.ts-history__list,
+.ts-client-list,
+.ts-task-list,
+.ts-member-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ts-history__list li,
+.ts-client-list li,
+.ts-task-list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--hx-line);
+}
+.ts-history__list li > a {
+  flex: 1 1 14rem;
+}
+.ts-client-list li > span:first-child,
+.ts-task-list__name {
+  flex: 1 1 12rem;
+}
+.ts-task-list li.is-archived .ts-task-list__name {
+  color: var(--hx-moss);
+  text-decoration: line-through;
+}
+.ts-task-list__actions {
+  display: flex;
+  gap: 0.25rem;
+}
+.ts-task-form {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.ts-task-form .hx-field {
+  flex: 1 1 16rem;
+}
+.ts-member-list li {
+  padding: 0.25rem 0;
+}
+.ts-project-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.375rem 1.5rem;
+  margin: 0 0 1.5rem;
+}
+.ts-project-facts dt {
+  color: var(--hx-moss);
+}
+.ts-project-facts dd {
+  margin: 0;
+}

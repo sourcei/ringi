@@ -28,6 +28,12 @@ const icons: Record<string, () => ReactNode> = {
       <path d="M4 10h16M9 3v4M15 3v4M9.5 14.5l5 3M14.5 14.5l-5 3" />
     </Icon>
   ),
+  "/timesheets": () => (
+    <Icon>
+      <rect x="4" y="4" width="16" height="16" rx="2.5" />
+      <path d="M4 9.5h16M9.5 9.5V20M13 13.5h4M13 16.5h2.5" />
+    </Icon>
+  ),
   "/inbox": () => (
     <Icon>
       <path d="M4 13.5 6.5 5h11L20 13.5V19H4z" />

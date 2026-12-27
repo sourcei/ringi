@@ -84,6 +84,7 @@ type Service struct {
 	people     People
 	leave      Leave
 	attendance Attendance
+	timesheets Timesheets
 	policy     Policy
 }
 

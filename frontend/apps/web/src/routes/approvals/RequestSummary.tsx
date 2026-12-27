@@ -1,9 +1,11 @@
 import type { Schemas } from "@ringi/api-client";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 
 import { downloadWithAuth } from "../../api/download";
 import { formatDate } from "../../i18n/format";
 import { formatDays, formatSpan } from "../leave/format";
+import { formatHours } from "../timesheets/format";
 import { requestTypeLabel } from "./labels";
 
 /**
@@ -29,6 +31,24 @@ export function RequestSummary({ type, summary }: { type: string; summary: Recor
       <>
         {t("attendance.summary", { date: formatDate(summary.date), times })}
         {summary.reason && <q className="request__reason">{summary.reason}</q>}
+      </>
+    );
+  }
+  if (type === "timesheet" && summary.week_start) {
+    return (
+      <>
+        {t("timesheets.summary", {
+          start: formatDate(summary.week_start),
+          logged: formatHours(Number(summary.logged_minutes ?? 0)),
+          billable: formatHours(Number(summary.billable_minutes ?? 0)),
+        })}
+        {summary.projects && <span className="request__meta">{t("timesheets.summaryProjects", { projects: summary.projects })}</span>}
+        {Number(summary.warnings) > 0 && <span className="request__meta ts-week__flag">{t("timesheets.warningCount", { count: Number(summary.warnings) })}</span>}
+        {summary.timesheet_id && (
+          <Link className="request__file" to={`/timesheets/${summary.timesheet_id}`}>
+            {t("timesheets.open")}
+          </Link>
+        )}
       </>
     );
   }

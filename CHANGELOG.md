@@ -6,6 +6,30 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Timesheets.** People log hours against project tasks, one week at a time,
+  and their manager approves the week through the usual approval inbox.
+  - HR sets up clients and projects under **Admin console, Projects and
+    clients**: a code, a description, an optional budget in hours, tasks
+    that are billable or not, and the people on each project. Only members
+    see a project in their timesheet.
+  - **Timesheets** in the main menu shows the week as a grid of tasks and
+    days, with a note per entry. Save a draft, send it for approval,
+    withdraw it to make changes, and resubmit after it is sent back.
+    Approved weeks are locked.
+  - Each day is compared with attendance. Time logged on leave, holidays,
+    weekly offs or absent days, more time than attended, and attended days
+    with nothing logged are flagged for the person and the approver. Flags
+    warn but don't stop the week being sent.
+  - Managers see their team's week under **Timesheets, Team**; HR sees
+    everyone who is on a project or logged time that week.
+  - Two new reports with CSV export: **Utilisation** (billable against
+    logged time, beside attended time, per person) and **Project hours**
+    (approved time per project against its budget, for HR).
+  - The workflow for timesheets is editable under **Admin console,
+    Workflows**, like the other request types.
+
 ## [1.2.0] - 2026-12-26
 
 Organisations can now sign in with their own identity provider.

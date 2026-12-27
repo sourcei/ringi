@@ -36,8 +36,10 @@ tags:
     description: Leave types, policies, balances, requests and the team calendar
   - name: attendance
     description: Shifts, rosters, check-ins, attendance days and corrections
+  - name: timesheets
+    description: Clients, projects, tasks and weekly timesheets
   - name: reports
-    description: Leave and attendance reports as JSON or CSV
+    description: Leave, attendance and timesheet reports as JSON or CSV
 
 paths:
   /about:
@@ -2608,6 +2610,384 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
 
+  /clients:
+    get:
+      tags: [timesheets]
+      operationId: listClients
+      summary: List clients (HR)
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/IncludeArchived'
+      responses:
+        '200':
+          description: A page of clients, by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Client'}
+                  next_cursor: {type: string}
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [timesheets]
+      operationId: createClient
+      summary: Create a client (HR)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClientInput'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Client'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /clients/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [timesheets]
+      operationId: updateClient
+      summary: Rename a client (HR)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClientInput'}
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Client'}
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      tags: [timesheets]
+      operationId: archiveClient
+      summary: Archive a client (HR)
+      description: Its projects keep the client name in reports.
+      responses:
+        '204':
+          description: Archived
+        default:
+          $ref: '#/components/responses/Problem'
+  /projects:
+    get:
+      tags: [timesheets]
+      operationId: listProjects
+      summary: List projects (HR)
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/IncludeArchived'
+      responses:
+        '200':
+          description: A page of projects, by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Project'}
+                  next_cursor: {type: string}
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [timesheets]
+      operationId: createProject
+      summary: Create a project (HR)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProjectInput'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProjectDetail'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /projects/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [timesheets]
+      operationId: getProject
+      summary: Get a project with its tasks and members (HR)
+      responses:
+        '200':
+          description: The project
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProjectDetail'}
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      tags: [timesheets]
+      operationId: updateProject
+      summary: Replace a project's details (HR)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProjectInput'}
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProjectDetail'}
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      tags: [timesheets]
+      operationId: archiveProject
+      summary: Archive a project (HR)
+      description: People can no longer log new time on it; logged time stays in timesheets and reports.
+      responses:
+        '204':
+          description: Archived
+        default:
+          $ref: '#/components/responses/Problem'
+  /projects/{id}/members:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [timesheets]
+      operationId: setProjectMembers
+      summary: Replace who can log time on a project (HR)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProjectMembersInput'}
+      responses:
+        '200':
+          description: The project with its new members
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProjectDetail'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /projects/{id}/tasks:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [timesheets]
+      operationId: createProjectTask
+      summary: Add a task to a project (HR)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProjectTaskInput'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProjectTask'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /project-tasks/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [timesheets]
+      operationId: updateProjectTask
+      summary: Rename a task or change whether it is billable (HR)
+      description: Billable applies to all time on the task, including time already logged.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProjectTaskInput'}
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProjectTask'}
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      tags: [timesheets]
+      operationId: archiveProjectTask
+      summary: Archive a task (HR)
+      responses:
+        '204':
+          description: Archived
+        default:
+          $ref: '#/components/responses/Problem'
+  /me/projects:
+    get:
+      tags: [timesheets]
+      operationId: listMyProjects
+      summary: Projects and tasks the caller can log time on
+      responses:
+        '200':
+          description: Active projects the caller is a member of, with their active tasks
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/MyProject'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /me/timesheets:
+    get:
+      tags: [timesheets]
+      operationId: listMyTimesheets
+      summary: The caller's timesheets, newest week first
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of timesheets (weeks with no time logged are not listed)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TimesheetPage'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /me/timesheets/{week_start}:
+    parameters:
+      - $ref: '#/components/parameters/WeekStart'
+    get:
+      tags: [timesheets]
+      operationId: getMyTimesheet
+      summary: The caller's timesheet for a week
+      description: >
+        Weeks run Monday to Sunday. A week with nothing saved yet comes back
+        with status not_started and no entries. Each day carries attendance
+        for comparison, and a warning when the two disagree.
+      responses:
+        '200':
+          description: The timesheet
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Timesheet'}
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      tags: [timesheets]
+      operationId: saveMyTimesheet
+      summary: Save the week's entries as a draft
+      description: >
+        Replaces every entry in the week. Allowed while the timesheet is a
+        draft or was rejected; withdraw a submitted timesheet first.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TimesheetInput'}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Timesheet'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /me/timesheets/{week_start}/submit:
+    parameters:
+      - $ref: '#/components/parameters/WeekStart'
+    post:
+      tags: [timesheets]
+      operationId: submitMyTimesheet
+      summary: Send the week for approval
+      description: Goes to the timesheet approval workflow (by default, the reporting manager).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Submitted
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Timesheet'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /me/timesheets/{week_start}/withdraw:
+    parameters:
+      - $ref: '#/components/parameters/WeekStart'
+    post:
+      tags: [timesheets]
+      operationId: withdrawMyTimesheet
+      summary: Take a submitted week back to draft
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Back to draft
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Timesheet'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /timesheets:
+    get:
+      tags: [timesheets]
+      operationId: listTeamTimesheets
+      summary: Timesheets of the caller's reports (managers) or everyone (HR) for a week
+      description: >
+        One row per person who is in scope and on at least one project, or
+        who saved time that week, ordered by name.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - name: week_start
+          in: query
+          required: true
+          schema: {type: string, format: date}
+      responses:
+        '200':
+          description: A page of people with their timesheet status for the week
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TimesheetPage'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /timesheets/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [timesheets]
+      operationId: getTimesheet
+      summary: A saved timesheet, for its owner, their managers and HR
+      responses:
+        '200':
+          description: The timesheet
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Timesheet'}
+        default:
+          $ref: '#/components/responses/Problem'
+
   /push/config:
     get:
       tags: [notifications]
@@ -2761,6 +3141,75 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
 
+  /reports/timesheet-utilisation:
+    get:
+      tags: [reports]
+      operationId: reportTimesheetUtilisation
+      summary: Logged, billable and attended hours by person over a date range
+      description: >
+        Counts approved timesheets only. Utilisation is billable minutes as a
+        share of logged minutes. HR sees everyone; managers see their reports.
+        JSON is paged by person; format=csv returns every row. At most 366 days.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/ReportFormat'
+        - name: from
+          in: query
+          required: true
+          schema: {type: string, format: date}
+        - name: to
+          in: query
+          required: true
+          schema: {type: string, format: date}
+        - name: department_id
+          in: query
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Totals
+          headers:
+            Content-Disposition:
+              schema: {type: string}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UtilisationReport'}
+            text/csv:
+              schema: {type: string}
+        default:
+          $ref: '#/components/responses/Problem'
+  /reports/project-hours:
+    get:
+      tags: [reports]
+      operationId: reportProjectHours
+      summary: Approved hours per project, against its budget (HR)
+      description: >
+        Hours in the range plus all approved hours to date, for comparing with
+        the project's budget. Includes archived projects that have time in the
+        range. format=csv returns every row. At most 366 days.
+      parameters:
+        - $ref: '#/components/parameters/ReportFormat'
+        - name: from
+          in: query
+          required: true
+          schema: {type: string, format: date}
+        - name: to
+          in: query
+          required: true
+          schema: {type: string, format: date}
+      responses:
+        '200':
+          description: Totals
+          headers:
+            Content-Disposition:
+              schema: {type: string}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProjectHoursReport'}
+            text/csv:
+              schema: {type: string}
+        default:
+          $ref: '#/components/responses/Problem'
   /platform/organisation-invites:
     get:
       tags: [platform]
@@ -2883,6 +3332,12 @@ components:
       schema:
         type: string
         format: date
+    WeekStart:
+      name: week_start
+      in: path
+      required: true
+      description: The Monday that starts the week
+      schema: {type: string, format: date}
     IncludeArchived:
       name: include_archived
       in: query
@@ -4416,3 +4871,265 @@ components:
           type: array
           items: {$ref: '#/components/schemas/AttendanceReportRow'}
         next_cursor: {type: string}
+
+    Minutes:
+      type: integer
+      minimum: 0
+      description: A duration in whole minutes
+    Client:
+      type: object
+      required: [id, name, archived, created_at, updated_at]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        archived: {type: boolean}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    ClientInput:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: {type: string, minLength: 1, maxLength: 200}
+    Project:
+      type: object
+      required: [id, name, archived, created_at, updated_at]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        code: {type: string}
+        description: {type: string}
+        client_id: {type: string, format: uuid}
+        client_name: {type: string}
+        budget_minutes:
+          $ref: '#/components/schemas/Minutes'
+        archived: {type: boolean}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    ProjectInput:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: {type: string, minLength: 1, maxLength: 200}
+        code: {type: string, minLength: 1, maxLength: 30}
+        description: {type: string, maxLength: 1000}
+        client_id: {type: string, format: uuid}
+        budget_minutes:
+          type: integer
+          minimum: 1
+          maximum: 60000000
+          description: Planned effort in minutes; omit for no budget
+    ProjectTask:
+      type: object
+      required: [id, project_id, name, billable, archived]
+      properties:
+        id: {type: string, format: uuid}
+        project_id: {type: string, format: uuid}
+        name: {type: string}
+        billable: {type: boolean}
+        archived: {type: boolean}
+    ProjectTaskInput:
+      type: object
+      required: [name, billable]
+      additionalProperties: false
+      properties:
+        name: {type: string, minLength: 1, maxLength: 200}
+        billable: {type: boolean}
+    ProjectMember:
+      type: object
+      required: [employee_id, employee_name]
+      properties:
+        employee_id: {type: string, format: uuid}
+        employee_name: {type: string}
+        employee_code: {type: string}
+    ProjectDetail:
+      allOf:
+        - $ref: '#/components/schemas/Project'
+        - type: object
+          required: [tasks, members]
+          properties:
+            tasks:
+              type: array
+              description: Active and archived tasks, active first
+              items: {$ref: '#/components/schemas/ProjectTask'}
+            members:
+              type: array
+              items: {$ref: '#/components/schemas/ProjectMember'}
+    ProjectMembersInput:
+      type: object
+      required: [employee_ids]
+      additionalProperties: false
+      properties:
+        employee_ids:
+          type: array
+          maxItems: 1000
+          uniqueItems: true
+          items: {type: string, format: uuid}
+    MyProject:
+      type: object
+      required: [id, name, tasks]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        code: {type: string}
+        client_name: {type: string}
+        tasks:
+          type: array
+          items: {$ref: '#/components/schemas/ProjectTask'}
+    TimesheetStatus:
+      type: string
+      enum: [not_started, draft, submitted, approved, rejected]
+    TimesheetDayWarning:
+      type: string
+      description: >
+        Why a day's logged time and attendance disagree: time logged on leave,
+        a holiday, a weekly off or an absent day; more than 30 minutes over
+        the attended time; or nothing logged on a day worked.
+      enum: [logged_on_leave, logged_on_holiday, logged_on_weekly_off, logged_when_absent, more_than_attended, nothing_logged]
+    TimesheetDay:
+      type: object
+      required: [date, logged_minutes]
+      properties:
+        date: {type: string, format: date}
+        logged_minutes: {$ref: '#/components/schemas/Minutes'}
+        attendance_status:
+          $ref: '#/components/schemas/AttendanceStatus'
+        attended_minutes: {$ref: '#/components/schemas/Minutes'}
+        holiday_name: {type: string}
+        warning: {$ref: '#/components/schemas/TimesheetDayWarning'}
+    TimesheetEntry:
+      type: object
+      required: [task_id, task_name, project_id, project_name, billable, date, minutes]
+      properties:
+        task_id: {type: string, format: uuid}
+        task_name: {type: string}
+        project_id: {type: string, format: uuid}
+        project_name: {type: string}
+        client_name: {type: string}
+        billable: {type: boolean}
+        date: {type: string, format: date}
+        minutes: {type: integer, minimum: 1, maximum: 1440}
+        note: {type: string}
+    TimesheetEntryInput:
+      type: object
+      required: [task_id, date, minutes]
+      additionalProperties: false
+      properties:
+        task_id: {type: string, format: uuid}
+        date: {type: string, format: date}
+        minutes: {type: integer, minimum: 1, maximum: 1440}
+        note: {type: string, maxLength: 500}
+    TimesheetInput:
+      type: object
+      required: [entries]
+      additionalProperties: false
+      properties:
+        entries:
+          type: array
+          maxItems: 500
+          items: {$ref: '#/components/schemas/TimesheetEntryInput'}
+    TimesheetSummary:
+      type: object
+      required: [employee_id, employee_name, week_start, status, logged_minutes, billable_minutes, warnings]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Absent for a week with nothing saved
+        employee_id: {type: string, format: uuid}
+        employee_name: {type: string}
+        week_start: {type: string, format: date}
+        status: {$ref: '#/components/schemas/TimesheetStatus'}
+        logged_minutes: {$ref: '#/components/schemas/Minutes'}
+        billable_minutes: {$ref: '#/components/schemas/Minutes'}
+        warnings:
+          type: integer
+          minimum: 0
+          description: Number of days whose logged time and attendance disagree
+        submitted_at: {type: string, format: date-time}
+        approval_id:
+          type: string
+          format: uuid
+          description: The approval for the latest submission
+    TimesheetPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/TimesheetSummary'}
+        next_cursor: {type: string}
+    Timesheet:
+      allOf:
+        - $ref: '#/components/schemas/TimesheetSummary'
+        - type: object
+          required: [week_end, entries, days]
+          properties:
+            week_end: {type: string, format: date}
+            entries:
+              type: array
+              items: {$ref: '#/components/schemas/TimesheetEntry'}
+            days:
+              type: array
+              description: The seven days of the week, Monday first
+              items: {$ref: '#/components/schemas/TimesheetDay'}
+            decision_note:
+              type: string
+              description: The approver's reason, when the latest submission was rejected
+            decided_at: {type: string, format: date-time}
+    UtilisationRow:
+      type: object
+      required: [employee_id, employee_code, employee_name, logged_minutes, billable_minutes, non_billable_minutes, attended_minutes]
+      properties:
+        employee_id: {type: string, format: uuid}
+        employee_code: {type: string}
+        employee_name: {type: string}
+        department_name: {type: string}
+        logged_minutes: {$ref: '#/components/schemas/Minutes'}
+        billable_minutes: {$ref: '#/components/schemas/Minutes'}
+        non_billable_minutes: {$ref: '#/components/schemas/Minutes'}
+        attended_minutes: {$ref: '#/components/schemas/Minutes'}
+        utilisation_percent:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Billable as a whole-number share of logged; absent when nothing was logged
+    UtilisationReport:
+      type: object
+      required: [from, to, items]
+      properties:
+        from: {type: string, format: date}
+        to: {type: string, format: date}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/UtilisationRow'}
+        next_cursor: {type: string}
+    ProjectHoursRow:
+      type: object
+      required: [project_id, project_name, archived, logged_minutes, billable_minutes, total_logged_minutes]
+      properties:
+        project_id: {type: string, format: uuid}
+        project_name: {type: string}
+        project_code: {type: string}
+        client_name: {type: string}
+        archived: {type: boolean}
+        logged_minutes:
+          $ref: '#/components/schemas/Minutes'
+        billable_minutes: {$ref: '#/components/schemas/Minutes'}
+        total_logged_minutes:
+          $ref: '#/components/schemas/Minutes'
+        budget_minutes: {$ref: '#/components/schemas/Minutes'}
+        budget_used_percent:
+          type: integer
+          minimum: 0
+          description: All approved time to date as a whole-number share of the budget; absent without a budget
+    ProjectHoursReport:
+      type: object
+      required: [from, to, items]
+      properties:
+        from: {type: string, format: date}
+        to: {type: string, format: date}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/ProjectHoursRow'}

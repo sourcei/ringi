@@ -1,6 +1,6 @@
 # Ringi
 
-**Open-source, multi-tenant HR system for employee and manager self-service, HR administration, leave and attendance.**
+**Open-source, multi-tenant HR system for employee and manager self-service, HR administration, leave, attendance and timesheets.**
 
 One server can host a single company or many separate organisations, with each organisation's data isolated by PostgreSQL row-level security. Ringi runs as a single binary for small installs or as dedicated API, worker and web processes for scale.
 
@@ -37,6 +37,7 @@ One server can host a single company or many separate organisations, with each o
 - Leave requests with a day-by-day quote before submitting, half days and attachments
 - Leave balances and a full ledger of every credit and deduction
 - Attendance calendar with holidays highlighted
+- Weekly timesheets: hours per task and day, with notes, checked against attendance
 - Contact details editable directly; legal name, bank details and government IDs changed through approval
 - In-app, email and web push notifications, with per-person preferences
 - Installable web app (PWA) with an offline shell, light and dark themes, and two colour palettes (the organisation picks the default, people can choose their own)
@@ -46,6 +47,7 @@ One server can host a single company or many separate organisations, with each o
 - One inbox for every request type, with bulk approval
 - Delegation while away and automatic escalation when a request waits too long
 - Who's in today, and a team leave calendar
+- The team's timesheets for any week
 - Scope limited to direct and indirect reports
 
 ### Leave
@@ -64,9 +66,18 @@ One server can host a single company or many separate organisations, with each o
 - Corrections (regularization) through approval
 - Holiday calendars per branch, with yearly recurring holidays, region-limited holidays and optional holidays
 
+### Timesheets
+
+- Clients and projects with codes, descriptions and optional budget hours
+- Tasks per project, each billable or not
+- Only project members see a project in their timesheet
+- One timesheet a week per person, saved as a draft and sent to the manager for approval; withdraw to edit, resubmit after a rejection
+- Days where logged time and attendance disagree are flagged for the person and the approver (time on leave, holidays, weekly offs or absent days, more than attended, attended with nothing logged); flags warn but don't block
+- Utilisation report (billable against logged time, beside attended time) and project hours report against budget, both with CSV export
+
 ### Approvals
 
-- A single workflow engine for leave, attendance corrections and profile changes
+- A single workflow engine for leave, attendance corrections, timesheets and profile changes
 - Up to 10 steps per request type; each step resolves to the direct manager, a manager further up the line, everyone with a role, or a named person
 - Configurable escalation time per workflow
 
@@ -76,7 +87,7 @@ One server can host a single company or many separate organisations, with each o
 - Employee records, reporting lines and CSV import
 - Invite employees by email or set an initial password for people without email
 - Bank details and government IDs encrypted with a per-organisation key, revealed only on request and audited
-- Leave balance and attendance summary reports with CSV export
+- Leave balance, attendance, timesheet utilisation and project hours reports with CSV export
 
 ### Security
 
@@ -102,9 +113,9 @@ One server can host a single company or many separate organisations, with each o
 
 | Role | Access |
 | --- | --- |
-| `employee` | Own profile, leave, attendance, requests and notifications |
+| `employee` | Own profile, leave, attendance, timesheets, requests and notifications |
 | `manager` | Everything an employee has, plus approvals and team views for direct and indirect reports |
-| `hr_admin` | Employees and their logins, organisation structure, leave and attendance setup, workflows, reports |
+| `hr_admin` | Employees and their logins, organisation structure, leave and attendance setup, projects, workflows, reports |
 | `tenant_admin` | Everything HR admins have, plus assigning roles to logins |
 | `platform_admin` | Invites new organisations to the server |
 
@@ -397,10 +408,11 @@ The API is served under `/api/v1` and defined in [`backend/api/openapi.yaml`](ba
 | Organisation | `/companies`, `/branches`, `/departments`, `/designations`, `/holiday-calendars` |
 | Leave | `/leave-types`, `/leave-policies`, `/leave-requests` |
 | Attendance | `/attendance`, `/shift-types`, `/shift-assignments`, `/regularization-requests` |
+| Timesheets | `/clients`, `/projects`, `/project-tasks`, `/me/projects`, `/me/timesheets`, `/timesheets` |
 | Approvals | `/inbox`, `/approvals`, `/approval-tasks`, `/workflow-definitions`, `/profile-change-requests` |
 | Team | `/team/today`, `/team/leave-calendar` |
 | Notifications | `/notifications`, `/push` |
-| Reports | `/reports/leave-balances`, `/reports/attendance-summary` |
+| Reports | `/reports/leave-balances`, `/reports/attendance-summary`, `/reports/timesheet-utilisation`, `/reports/project-hours` |
 | Files | `/files` |
 | Platform | `/platform/*` |
 

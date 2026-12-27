@@ -39,6 +39,9 @@ export function AdminPage() {
           <Link className="hx-button hx-button--secondary" to="/admin/shifts">
             {t("admin.shiftsLink")}
           </Link>
+          <Link className="hx-button hx-button--secondary" to="/admin/projects">
+            {t("admin.projectsLink")}
+          </Link>
           <Link className="hx-button hx-button--secondary" to="/admin/leave">
             {t("admin.leaveLink")}
           </Link>

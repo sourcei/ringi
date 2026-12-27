@@ -2,7 +2,7 @@ import type { Role } from "@ringi/api-client";
 
 export interface NavItem {
   to: string;
-  labelKey: "nav.home" | "nav.attendance" | "nav.leave" | "nav.inbox" | "nav.profile" | "nav.people" | "nav.reports" | "nav.admin" | "nav.organisations";
+  labelKey: "nav.home" | "nav.attendance" | "nav.leave" | "nav.timesheets" | "nav.inbox" | "nav.profile" | "nav.people" | "nav.reports" | "nav.admin" | "nav.organisations";
   /** Roles that may see the item; empty means every signed-in user. */
   roles: Role[];
 }
@@ -13,6 +13,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/", labelKey: "nav.home", roles: [] },
   { to: "/attendance", labelKey: "nav.attendance", roles: [] },
   { to: "/leave", labelKey: "nav.leave", roles: [] },
+  { to: "/timesheets", labelKey: "nav.timesheets", roles: [] },
   { to: "/inbox", labelKey: "nav.inbox", roles: [] },
   { to: "/me", labelKey: "nav.profile", roles: [] },
   { to: "/people", labelKey: "nav.people", roles: ["manager", "hr_admin", "tenant_admin"] },
