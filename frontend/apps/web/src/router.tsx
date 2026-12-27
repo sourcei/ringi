@@ -4,6 +4,7 @@ import { AppLayout } from "./layout/AppLayout";
 import { CalendarPage } from "./routes/admin/CalendarPage";
 import { ChangeRequestsPage } from "./routes/admin/ChangeRequestsPage";
 import { LeaveSetupPage } from "./routes/admin/LeaveSetupPage";
+import { ProjectPage, ProjectsPage } from "./routes/admin/ProjectsPage";
 import { ShiftsPage } from "./routes/admin/ShiftsPage";
 import { WorkflowsPage } from "./routes/admin/WorkflowsPage";
 import { ApprovalPage } from "./routes/approvals/ApprovalPage";
@@ -27,7 +28,9 @@ import { OrganisationsPage } from "./routes/platform/OrganisationsPage";
 import { RegisterPage } from "./routes/RegisterPage";
 import { SsoCompletePage } from "./routes/SsoCompletePage";
 import { SsoSettingsPage } from "./routes/admin/SsoSettingsPage";
-import { AttendanceReportPage, LeaveReportPage } from "./routes/reports/ReportsPage";
+import { AttendanceReportPage, LeaveReportPage, ProjectHoursReportPage, UtilisationReportPage } from "./routes/reports/ReportsPage";
+import { TeamTimesheetsPage, TimesheetViewPage } from "./routes/timesheets/TeamTimesheetsPage";
+import { TimesheetPage } from "./routes/timesheets/TimesheetPage";
 
 const HR = ["hr_admin", "tenant_admin"] as const;
 
@@ -51,6 +54,13 @@ export const routes: RouteObject[] = [
       { path: "reports", element: <RequireAuth roles={["manager", ...HR]}><LeaveReportPage /></RequireAuth> },
       { path: "reports/attendance", element: <RequireAuth roles={["manager", ...HR]}><AttendanceReportPage /></RequireAuth> },
       { path: "leave", element: <LeavePage /> },
+      { path: "timesheets", element: <TimesheetPage /> },
+      { path: "timesheets/team", element: <RequireAuth roles={["manager", ...HR]}><TeamTimesheetsPage /></RequireAuth> },
+      { path: "timesheets/:id", element: <TimesheetViewPage /> },
+      { path: "reports/utilisation", element: <RequireAuth roles={["manager", ...HR]}><UtilisationReportPage /></RequireAuth> },
+      { path: "reports/project-hours", element: <RequireAuth roles={[...HR]}><ProjectHoursReportPage /></RequireAuth> },
+      { path: "admin/projects", element: <RequireAuth roles={[...HR]}><ProjectsPage /></RequireAuth> },
+      { path: "admin/projects/:id", element: <RequireAuth roles={[...HR]}><ProjectPage /></RequireAuth> },
       { path: "leave/team", element: <TeamLeavePage /> },
       { path: "inbox", element: <InboxPage /> },
       { path: "approvals/:id", element: <ApprovalPage /> },

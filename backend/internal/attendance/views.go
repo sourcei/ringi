@@ -194,6 +194,12 @@ func (s *Service) SummariesFor(ctx context.Context, tx pgx.Tx, employeeIDs []uui
 	return out, nil
 }
 
+// DaysFor returns settled days per employee over [from, to], within the
+// caller's transaction. The caller has already checked who may see them.
+func (s *Service) DaysFor(ctx context.Context, tx pgx.Tx, employeeIDs []uuid.UUID, from, to civil.Date) (map[uuid.UUID][]Day, error) {
+	return s.days(ctx, store.New(tx), employeeIDs, from, to)
+}
+
 // DayDetail is one person's day in full: the settled result, the shift, every
 // check-in and check-out that counts towards it, and any correction requests.
 type DayDetail struct {

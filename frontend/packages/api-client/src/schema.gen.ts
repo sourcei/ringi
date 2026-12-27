@@ -1647,6 +1647,293 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List clients (HR) */
+        get: operations["listClients"];
+        put?: never;
+        /** Create a client (HR) */
+        post: operations["createClient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename a client (HR) */
+        put: operations["updateClient"];
+        post?: never;
+        /**
+         * Archive a client (HR)
+         * @description Its projects keep the client name in reports.
+         */
+        delete: operations["archiveClient"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List projects (HR) */
+        get: operations["listProjects"];
+        put?: never;
+        /** Create a project (HR) */
+        post: operations["createProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Get a project with its tasks and members (HR) */
+        get: operations["getProject"];
+        /** Replace a project's details (HR) */
+        put: operations["updateProject"];
+        post?: never;
+        /**
+         * Archive a project (HR)
+         * @description People can no longer log new time on it; logged time stays in timesheets and reports.
+         */
+        delete: operations["archiveProject"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace who can log time on a project (HR) */
+        put: operations["setProjectMembers"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{id}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a task to a project (HR) */
+        post: operations["createProjectTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/project-tasks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rename a task or change whether it is billable (HR)
+         * @description Billable applies to all time on the task, including time already logged.
+         */
+        put: operations["updateProjectTask"];
+        post?: never;
+        /** Archive a task (HR) */
+        delete: operations["archiveProjectTask"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Projects and tasks the caller can log time on */
+        get: operations["listMyProjects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/timesheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's timesheets, newest week first */
+        get: operations["listMyTimesheets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/timesheets/{week_start}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The Monday that starts the week */
+                week_start: components["parameters"]["WeekStart"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The caller's timesheet for a week
+         * @description Weeks run Monday to Sunday. A week with nothing saved yet comes back with status not_started and no entries. Each day carries attendance for comparison, and a warning when the two disagree.
+         */
+        get: operations["getMyTimesheet"];
+        /**
+         * Save the week's entries as a draft
+         * @description Replaces every entry in the week. Allowed while the timesheet is a draft or was rejected; withdraw a submitted timesheet first.
+         */
+        put: operations["saveMyTimesheet"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/timesheets/{week_start}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The Monday that starts the week */
+                week_start: components["parameters"]["WeekStart"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the week for approval
+         * @description Goes to the timesheet approval workflow (by default, the reporting manager).
+         */
+        post: operations["submitMyTimesheet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/timesheets/{week_start}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The Monday that starts the week */
+                week_start: components["parameters"]["WeekStart"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a submitted week back to draft */
+        post: operations["withdrawMyTimesheet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/timesheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Timesheets of the caller's reports (managers) or everyone (HR) for a week
+         * @description One row per person who is in scope and on at least one project, or who saved time that week, ordered by name.
+         */
+        get: operations["listTeamTimesheets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/timesheets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** A saved timesheet, for its owner, their managers and HR */
+        get: operations["getTimesheet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/push/config": {
         parameters: {
             query?: never;
@@ -1754,6 +2041,46 @@ export interface paths {
          * @description HR sees everyone; managers see their reports. JSON is paged by person; format=csv returns every row as a download. At most 366 days.
          */
         get: operations["reportAttendanceSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/timesheet-utilisation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Logged, billable and attended hours by person over a date range
+         * @description Counts approved timesheets only. Utilisation is billable minutes as a share of logged minutes. HR sees everyone; managers see their reports. JSON is paged by person; format=csv returns every row. At most 366 days.
+         */
+        get: operations["reportTimesheetUtilisation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/project-hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Approved hours per project, against its budget (HR)
+         * @description Hours in the range plus all approved hours to date, for comparing with the project's budget. Includes archived projects that have time in the range. format=csv returns every row. At most 366 days.
+         */
+        get: operations["reportProjectHours"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3062,6 +3389,203 @@ export interface components {
             items: components["schemas"]["AttendanceReportRow"][];
             next_cursor?: string;
         };
+        /** @description A duration in whole minutes */
+        Minutes: number;
+        Client: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            archived: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ClientInput: {
+            name: string;
+        };
+        Project: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            code?: string;
+            description?: string;
+            /** Format: uuid */
+            client_id?: string;
+            client_name?: string;
+            budget_minutes?: components["schemas"]["Minutes"];
+            archived: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ProjectInput: {
+            name: string;
+            code?: string;
+            description?: string;
+            /** Format: uuid */
+            client_id?: string;
+            /** @description Planned effort in minutes; omit for no budget */
+            budget_minutes?: number;
+        };
+        ProjectTask: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            project_id: string;
+            name: string;
+            billable: boolean;
+            archived: boolean;
+        };
+        ProjectTaskInput: {
+            name: string;
+            billable: boolean;
+        };
+        ProjectMember: {
+            /** Format: uuid */
+            employee_id: string;
+            employee_name: string;
+            employee_code?: string;
+        };
+        ProjectDetail: components["schemas"]["Project"] & {
+            /** @description Active and archived tasks, active first */
+            tasks: components["schemas"]["ProjectTask"][];
+            members: components["schemas"]["ProjectMember"][];
+        };
+        ProjectMembersInput: {
+            employee_ids: string[];
+        };
+        MyProject: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            code?: string;
+            client_name?: string;
+            tasks: components["schemas"]["ProjectTask"][];
+        };
+        /** @enum {string} */
+        TimesheetStatus: "not_started" | "draft" | "submitted" | "approved" | "rejected";
+        /**
+         * @description Why a day's logged time and attendance disagree: time logged on leave, a holiday, a weekly off or an absent day; more than 30 minutes over the attended time; or nothing logged on a day worked.
+         * @enum {string}
+         */
+        TimesheetDayWarning: "logged_on_leave" | "logged_on_holiday" | "logged_on_weekly_off" | "logged_when_absent" | "more_than_attended" | "nothing_logged";
+        TimesheetDay: {
+            /** Format: date */
+            date: string;
+            logged_minutes: components["schemas"]["Minutes"];
+            attendance_status?: components["schemas"]["AttendanceStatus"];
+            attended_minutes?: components["schemas"]["Minutes"];
+            holiday_name?: string;
+            warning?: components["schemas"]["TimesheetDayWarning"];
+        };
+        TimesheetEntry: {
+            /** Format: uuid */
+            task_id: string;
+            task_name: string;
+            /** Format: uuid */
+            project_id: string;
+            project_name: string;
+            client_name?: string;
+            billable: boolean;
+            /** Format: date */
+            date: string;
+            minutes: number;
+            note?: string;
+        };
+        TimesheetEntryInput: {
+            /** Format: uuid */
+            task_id: string;
+            /** Format: date */
+            date: string;
+            minutes: number;
+            note?: string;
+        };
+        TimesheetInput: {
+            entries: components["schemas"]["TimesheetEntryInput"][];
+        };
+        TimesheetSummary: {
+            /**
+             * Format: uuid
+             * @description Absent for a week with nothing saved
+             */
+            id?: string;
+            /** Format: uuid */
+            employee_id: string;
+            employee_name: string;
+            /** Format: date */
+            week_start: string;
+            status: components["schemas"]["TimesheetStatus"];
+            logged_minutes: components["schemas"]["Minutes"];
+            billable_minutes: components["schemas"]["Minutes"];
+            /** @description Number of days whose logged time and attendance disagree */
+            warnings: number;
+            /** Format: date-time */
+            submitted_at?: string;
+            /**
+             * Format: uuid
+             * @description The approval for the latest submission
+             */
+            approval_id?: string;
+        };
+        TimesheetPage: {
+            items: components["schemas"]["TimesheetSummary"][];
+            next_cursor?: string;
+        };
+        Timesheet: components["schemas"]["TimesheetSummary"] & {
+            /** Format: date */
+            week_end: string;
+            entries: components["schemas"]["TimesheetEntry"][];
+            /** @description The seven days of the week, Monday first */
+            days: components["schemas"]["TimesheetDay"][];
+            /** @description The approver's reason, when the latest submission was rejected */
+            decision_note?: string;
+            /** Format: date-time */
+            decided_at?: string;
+        };
+        UtilisationRow: {
+            /** Format: uuid */
+            employee_id: string;
+            employee_code: string;
+            employee_name: string;
+            department_name?: string;
+            logged_minutes: components["schemas"]["Minutes"];
+            billable_minutes: components["schemas"]["Minutes"];
+            non_billable_minutes: components["schemas"]["Minutes"];
+            attended_minutes: components["schemas"]["Minutes"];
+            /** @description Billable as a whole-number share of logged; absent when nothing was logged */
+            utilisation_percent?: number;
+        };
+        UtilisationReport: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            items: components["schemas"]["UtilisationRow"][];
+            next_cursor?: string;
+        };
+        ProjectHoursRow: {
+            /** Format: uuid */
+            project_id: string;
+            project_name: string;
+            project_code?: string;
+            client_name?: string;
+            archived: boolean;
+            logged_minutes: components["schemas"]["Minutes"];
+            billable_minutes: components["schemas"]["Minutes"];
+            total_logged_minutes: components["schemas"]["Minutes"];
+            budget_minutes?: components["schemas"]["Minutes"];
+            /** @description All approved time to date as a whole-number share of the budget; absent without a budget */
+            budget_used_percent?: number;
+        };
+        ProjectHoursReport: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            items: components["schemas"]["ProjectHoursRow"][];
+        };
     };
     responses: {
         /** @description Error (RFC 9457) */
@@ -3086,6 +3610,8 @@ export interface components {
         ReportFormat: "json" | "csv";
         /** @description Date to compute balances on (default today in the tenant's time zone) */
         AsOf: string;
+        /** @description The Monday that starts the week */
+        WeekStart: string;
         IncludeArchived: boolean;
         CompanyFilter: string;
         /** @description Client-generated key; repeating a request with the same key returns the first response. */
@@ -6199,6 +6725,547 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    listClients: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from a previous page's next_cursor */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+                include_archived?: components["parameters"]["IncludeArchived"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of clients, by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Client"][];
+                        next_cursor?: string;
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createClient: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated key; repeating a request with the same key returns the first response. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Client"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientInput"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Client"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    archiveClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archived */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listProjects: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from a previous page's next_cursor */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+                include_archived?: components["parameters"]["IncludeArchived"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of projects, by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Project"][];
+                        next_cursor?: string;
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createProject: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated key; repeating a request with the same key returns the first response. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDetail"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The project */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDetail"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectInput"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDetail"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    archiveProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archived */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    setProjectMembers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectMembersInput"];
+            };
+        };
+        responses: {
+            /** @description The project with its new members */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDetail"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createProjectTask: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated key; repeating a request with the same key returns the first response. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectTaskInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectTask"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateProjectTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectTaskInput"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectTask"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    archiveProjectTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archived */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyProjects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active projects the caller is a member of, with their active tasks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MyProject"][];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyTimesheets: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from a previous page's next_cursor */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of timesheets (weeks with no time logged are not listed) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetPage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyTimesheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The Monday that starts the week */
+                week_start: components["parameters"]["WeekStart"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The timesheet */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Timesheet"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    saveMyTimesheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The Monday that starts the week */
+                week_start: components["parameters"]["WeekStart"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimesheetInput"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Timesheet"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    submitMyTimesheet: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated key; repeating a request with the same key returns the first response. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description The Monday that starts the week */
+                week_start: components["parameters"]["WeekStart"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Submitted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Timesheet"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    withdrawMyTimesheet: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated key; repeating a request with the same key returns the first response. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description The Monday that starts the week */
+                week_start: components["parameters"]["WeekStart"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Back to draft */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Timesheet"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listTeamTimesheets: {
+        parameters: {
+            query: {
+                /** @description Opaque cursor from a previous page's next_cursor */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+                week_start: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of people with their timesheet status for the week */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetPage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getTimesheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The timesheet */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Timesheet"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     getPushConfig: {
         parameters: {
             query?: never;
@@ -6377,6 +7444,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AttendanceReport"];
+                    "text/csv": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    reportTimesheetUtilisation: {
+        parameters: {
+            query: {
+                /** @description Opaque cursor from a previous page's next_cursor */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+                format?: components["parameters"]["ReportFormat"];
+                from: string;
+                to: string;
+                department_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Totals */
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UtilisationReport"];
+                    "text/csv": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    reportProjectHours: {
+        parameters: {
+            query: {
+                format?: components["parameters"]["ReportFormat"];
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Totals */
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectHoursReport"];
                     "text/csv": string;
                 };
             };

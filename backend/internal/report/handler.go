@@ -157,3 +157,108 @@ func (h *Handler) ReportAttendanceSummary(ctx context.Context, r api.ReportAtten
 	}
 	return api.ReportAttendanceSummary200JSONResponse{Body: body}, nil
 }
+
+func percentPtr(v int, ok bool) *int {
+	if !ok {
+		return nil
+	}
+	return &v
+}
+
+// ReportTimesheetUtilisation implements api.StrictServerInterface.
+func (h *Handler) ReportTimesheetUtilisation(ctx context.Context, r api.ReportTimesheetUtilisationRequestObject) (api.ReportTimesheetUtilisationResponseObject, error) {
+	csvOut := r.Params.Format != nil && *r.Params.Format == api.ReportTimesheetUtilisationParamsFormatCsv
+	f, err := filter(r.Params.Cursor, r.Params.Limit, csvOut)
+	if err != nil {
+		return nil, err
+	}
+	f.DepartmentID = r.Params.DepartmentId
+	from, to := civil.FromAPI(r.Params.From), civil.FromAPI(r.Params.To)
+	rows, next, err := h.svc.Utilisation(ctx, f, from, to)
+	if err != nil {
+		return nil, err
+	}
+	if csvOut {
+		out := make([][]string, 0, len(rows))
+		i64 := func(v int64) string { return strconv.FormatInt(v, 10) }
+		for _, x := range rows {
+			pct := ""
+			if v, ok := x.Percent(); ok {
+				pct = strconv.Itoa(v)
+			}
+			out = append(out, []string{x.Person.Code, x.Person.Name, x.Person.DepartmentName, i64(x.Logged), i64(x.Billable),
+				i64(x.Logged - x.Billable), strconv.Itoa(x.AttendedMinutes), pct})
+		}
+		b, err := writeCSV([]string{"employee_code", "employee_name", "department", "logged_minutes", "billable_minutes", "non_billable_minutes", "attended_minutes", "utilisation_percent"}, out)
+		if err != nil {
+			return nil, err
+		}
+		name := "utilisation-" + from.String() + "-to-" + to.String() + ".csv"
+		return api.ReportTimesheetUtilisation200TextcsvResponse{Body: b, ContentLength: int64(b.Len()), Headers: api.ReportTimesheetUtilisation200ResponseHeaders{ContentDisposition: disposition(name)}}, nil
+	}
+	body := api.UtilisationReport{From: r.Params.From, To: r.Params.To, NextCursor: next, Items: make([]api.UtilisationRow, 0, len(rows))}
+	for _, x := range rows {
+		row := api.UtilisationRow{EmployeeId: x.Person.ID, EmployeeCode: x.Person.Code, EmployeeName: x.Person.Name, LoggedMinutes: int(x.Logged),
+			BillableMinutes: int(x.Billable), NonBillableMinutes: int(x.Logged - x.Billable), AttendedMinutes: x.AttendedMinutes,
+			UtilisationPercent: percentPtr(x.Percent())}
+		if x.Person.DepartmentName != "" {
+			row.DepartmentName = &x.Person.DepartmentName
+		}
+		body.Items = append(body.Items, row)
+	}
+	return api.ReportTimesheetUtilisation200JSONResponse{Body: body}, nil
+}
+
+// ReportProjectHours implements api.StrictServerInterface.
+func (h *Handler) ReportProjectHours(ctx context.Context, r api.ReportProjectHoursRequestObject) (api.ReportProjectHoursResponseObject, error) {
+	csvOut := r.Params.Format != nil && *r.Params.Format == api.ReportProjectHoursParamsFormatCsv
+	from, to := civil.FromAPI(r.Params.From), civil.FromAPI(r.Params.To)
+	rows, err := h.svc.ProjectHours(ctx, from, to)
+	if err != nil {
+		return nil, err
+	}
+	budgetUsed := func(x ProjectTotals) (int, bool) {
+		if x.BudgetMinutes == nil || *x.BudgetMinutes == 0 {
+			return 0, false
+		}
+		return int(x.TotalLogged * 100 / int64(*x.BudgetMinutes)), true
+	}
+	str := func(p *string) string {
+		if p == nil {
+			return ""
+		}
+		return *p
+	}
+	if csvOut {
+		out := make([][]string, 0, len(rows))
+		i64 := func(v int64) string { return strconv.FormatInt(v, 10) }
+		for _, x := range rows {
+			budget, used := "", ""
+			if x.BudgetMinutes != nil {
+				budget = strconv.Itoa(int(*x.BudgetMinutes))
+			}
+			if v, ok := budgetUsed(x); ok {
+				used = strconv.Itoa(v)
+			}
+			out = append(out, []string{str(x.Code), x.Name, str(x.ClientName), strconv.FormatBool(x.Archived), i64(x.Logged), i64(x.Billable),
+				i64(x.TotalLogged), budget, used})
+		}
+		b, err := writeCSV([]string{"project_code", "project_name", "client", "archived", "logged_minutes", "billable_minutes", "total_logged_minutes", "budget_minutes", "budget_used_percent"}, out)
+		if err != nil {
+			return nil, err
+		}
+		name := "project-hours-" + from.String() + "-to-" + to.String() + ".csv"
+		return api.ReportProjectHours200TextcsvResponse{Body: b, ContentLength: int64(b.Len()), Headers: api.ReportProjectHours200ResponseHeaders{ContentDisposition: disposition(name)}}, nil
+	}
+	body := api.ProjectHoursReport{From: r.Params.From, To: r.Params.To, Items: make([]api.ProjectHoursRow, 0, len(rows))}
+	for _, x := range rows {
+		row := api.ProjectHoursRow{ProjectId: x.ID, ProjectName: x.Name, ProjectCode: x.Code, ClientName: x.ClientName, Archived: x.Archived,
+			LoggedMinutes: int(x.Logged), BillableMinutes: int(x.Billable), TotalLoggedMinutes: int(x.TotalLogged), BudgetUsedPercent: percentPtr(budgetUsed(x))}
+		if x.BudgetMinutes != nil {
+			v := int(*x.BudgetMinutes)
+			row.BudgetMinutes = &v
+		}
+		body.Items = append(body.Items, row)
+	}
+	return api.ReportProjectHours200JSONResponse{Body: body}, nil
+}

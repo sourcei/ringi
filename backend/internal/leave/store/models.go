@@ -168,6 +168,15 @@ type Checkin struct {
 	CreatedAt        time.Time
 }
 
+type Client struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	Name       string
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	ArchivedAt *time.Time
+}
+
 type Company struct {
 	ID           uuid.UUID
 	TenantID     uuid.UUID
@@ -446,6 +455,37 @@ type ProfileChangeRequest struct {
 	CreatedAt    time.Time
 }
 
+type Project struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	ClientID      *uuid.UUID
+	Name          string
+	Code          *string
+	Description   *string
+	BudgetMinutes *int32
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	ArchivedAt    *time.Time
+}
+
+type ProjectMember struct {
+	TenantID   uuid.UUID
+	ProjectID  uuid.UUID
+	EmployeeID uuid.UUID
+	AddedAt    time.Time
+}
+
+type ProjectTask struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	ProjectID  uuid.UUID
+	Name       string
+	Billable   bool
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	ArchivedAt *time.Time
+}
+
 type PushSubscription struct {
 	ID         uuid.UUID
 	TenantID   uuid.UUID
@@ -600,6 +640,40 @@ type TenantKey struct {
 	WrappedKey []byte
 	KeyVersion int32
 	CreatedAt  time.Time
+}
+
+type Timesheet struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	EmployeeID uuid.UUID
+	WeekStart  civil.Date
+	Status     string
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+type TimesheetEntry struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	TimesheetID uuid.UUID
+	TaskID      uuid.UUID
+	WorkDate    civil.Date
+	Minutes     int32
+	Note        *string
+	CreatedAt   time.Time
+}
+
+type TimesheetSubmission struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	TimesheetID   uuid.UUID
+	Status        string
+	LoggedMinutes int32
+	SubmittedBy   uuid.UUID
+	SubmittedAt   time.Time
+	DecidedBy     *uuid.UUID
+	DecidedAt     *time.Time
+	DecisionNote  *string
 }
 
 type User struct {

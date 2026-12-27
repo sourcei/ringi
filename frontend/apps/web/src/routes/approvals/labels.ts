@@ -2,7 +2,7 @@ import type { TFunction } from "i18next";
 
 type T = TFunction;
 
-const KNOWN = ["profile_change", "leave", "leave_cancellation", "attendance_regularization"] as const;
+const KNOWN = ["profile_change", "leave", "leave_cancellation", "attendance_regularization", "timesheet"] as const;
 type Known = (typeof KNOWN)[number];
 
 export function requestTypeLabel(t: T, type: string): string {

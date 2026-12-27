@@ -43,6 +43,7 @@ import (
 	"github.com/sourcei/ringi/backend/internal/platform/storage"
 	"github.com/sourcei/ringi/backend/internal/report"
 	"github.com/sourcei/ringi/backend/internal/tenant"
+	"github.com/sourcei/ringi/backend/internal/timesheet"
 	"github.com/sourcei/ringi/backend/internal/workflow"
 )
 
@@ -76,21 +77,23 @@ type Services struct {
 	Leave      *leave.Service
 	Attendance *attendance.Service
 	Reports    *report.Service
+	Timesheets *timesheet.Service
 }
 
 // Aliases give each embedded module handler a distinct field name.
 type (
-	authAPI     = auth.Handler
-	orgAPI      = org.Handler
-	employeeAPI = employee.Handler
-	approvalAPI = workflow.HTTPHandler
-	notifyAPI   = notify.Handler
-	filesAPI    = files.Handler
-	leaveAPI    = leave.Handler
-	attendAPI   = attendance.Handler
-	reportAPI   = report.Handler
-	tenantAPI   = tenant.Handler
-	aboutAPI    = about.Handler
+	authAPI      = auth.Handler
+	orgAPI       = org.Handler
+	employeeAPI  = employee.Handler
+	approvalAPI  = workflow.HTTPHandler
+	notifyAPI    = notify.Handler
+	filesAPI     = files.Handler
+	leaveAPI     = leave.Handler
+	attendAPI    = attendance.Handler
+	reportAPI    = report.Handler
+	timesheetAPI = timesheet.Handler
+	tenantAPI    = tenant.Handler
+	aboutAPI     = about.Handler
 )
 
 // server composes every module's handler into api.StrictServerInterface.
@@ -104,6 +107,7 @@ type server struct {
 	*leaveAPI
 	*attendAPI
 	*reportAPI
+	*timesheetAPI
 	*tenantAPI
 	*aboutAPI
 }
@@ -167,9 +171,19 @@ func NewServices(d Deps) (Services, error) {
 		DefaultSteps: []workflow.Step{{Resolver: workflow.ResolverDirectManager}},
 		Handler:      attendanceSvc.Approvals(),
 	})
+	timesheetSvc := timesheet.NewService(timesheet.Deps{DB: d.DB, Clock: d.Clock,
+		People:     timesheetPeople{dir: employees.Directory(), org: orgSvc, tenants: tenantClock{tenants: tenants}},
+		Attendance: timesheetAttendance{att: attendanceSvc}, Audit: recorder})
+	timesheetSvc.SetApprovals(engine)
+	engine.Register(workflow.RequestType{
+		Key: timesheet.RequestType, DefaultName: "Timesheets",
+		DefaultSteps: []workflow.Step{{Resolver: workflow.ResolverDirectManager}},
+		Handler:      timesheetSvc.Approvals(),
+	})
 	reportSvc := report.NewService(d.DB, reportPeople{dir: employees.Directory(), org: orgSvc}, reportLeave{leave: leaveSvc}, reportAttendance{att: attendanceSvc})
+	reportSvc.SetTimesheets(reportTimesheets{ts: timesheetSvc})
 	return Services{Auth: authSvc, Tenants: tenants, Org: orgSvc, Employees: employees, Keyring: keyring, Notify: notifier, Workflow: engine,
-		Files: fileSvc, Leave: leaveSvc, Attendance: attendanceSvc, Reports: reportSvc,
+		Files: fileSvc, Leave: leaveSvc, Attendance: attendanceSvc, Reports: reportSvc, Timesheets: timesheetSvc,
 		Appearance: tenant.NewAppearance(d.DB, d.Clock, recorder)}, nil
 }
 
@@ -183,17 +197,18 @@ func NewHandler(d Deps, svcs Services) (http.Handler, error) {
 	idemExempt := httpx.Operations(spec, APIPrefix, httpx.IsIdempotencyExempt)
 
 	strict := api.NewStrictHandlerWithOptions(server{
-		authAPI:     auth.NewHandler(svcs.Auth, auth.CookieOptions{Secure: cookieSecure(d.Config.PublicURL), MaxAge: d.Config.RefreshTokenTTL}),
-		orgAPI:      org.NewHandler(svcs.Org),
-		employeeAPI: employee.NewHandler(svcs.Employees),
-		approvalAPI: workflow.NewHandler(svcs.Workflow),
-		notifyAPI:   notify.NewHandler(svcs.Notify),
-		filesAPI:    files.NewHandler(svcs.Files),
-		leaveAPI:    leave.NewHandler(svcs.Leave),
-		attendAPI:   attendance.NewHandler(svcs.Attendance),
-		reportAPI:   report.NewHandler(svcs.Reports),
-		tenantAPI:   tenant.NewHandler(svcs.Appearance),
-		aboutAPI:    about.NewHandler(buildinfo.Version, d.Config.SourceURL),
+		authAPI:      auth.NewHandler(svcs.Auth, auth.CookieOptions{Secure: cookieSecure(d.Config.PublicURL), MaxAge: d.Config.RefreshTokenTTL}),
+		orgAPI:       org.NewHandler(svcs.Org),
+		employeeAPI:  employee.NewHandler(svcs.Employees),
+		approvalAPI:  workflow.NewHandler(svcs.Workflow),
+		notifyAPI:    notify.NewHandler(svcs.Notify),
+		filesAPI:     files.NewHandler(svcs.Files),
+		leaveAPI:     leave.NewHandler(svcs.Leave),
+		attendAPI:    attendance.NewHandler(svcs.Attendance),
+		reportAPI:    report.NewHandler(svcs.Reports),
+		timesheetAPI: timesheet.NewHandler(svcs.Timesheets),
+		tenantAPI:    tenant.NewHandler(svcs.Appearance),
+		aboutAPI:     about.NewHandler(buildinfo.Version, d.Config.SourceURL),
 	}, nil, api.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
 			problem.Write(w, r, problem.ErrBadRequest.WithDetail("malformed request body").Wrap(err))
