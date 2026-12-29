@@ -6,6 +6,8 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-27
+
 ### Added
 
 - **Timesheets.** People log hours against project tasks, one week at a time,
