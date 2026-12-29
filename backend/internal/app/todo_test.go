@@ -186,7 +186,9 @@ func TestTodosCrossTenant(t *testing.T) {
 	h.expectProblem(h.do("POST", "/api/v1/me/todos", eveB, map[string]any{"title": "X", "day": "2026-03-04", "project_id": a.project}), http.StatusUnprocessableEntity, "validation_failed")
 	mine := h.expect(h.do("POST", "/api/v1/me/todos", eveB, map[string]any{"title": "Mine", "day": "2026-03-04"}), http.StatusCreated).Body["id"].(string)
 	h.expectProblem(h.do("POST", "/api/v1/me/todos/"+mine+"/log", eveB, map[string]any{"minutes": 10, "task_id": a.build}), http.StatusUnprocessableEntity, "validation_failed")
-	if r := h.expect(h.do("GET", "/api/v1/me/todos", eveB, nil), http.StatusOK); len(r.Body["items"].([]any)) != 1 {
+	// The fixture moves the clock, so ask for the day explicitly. B sees only
+	// its own to-do, never A's.
+	if r := h.expect(h.do("GET", "/api/v1/me/todos?day=2026-03-04", eveB, nil), http.StatusOK); len(r.Body["items"].([]any)) != 1 || r.Body["items"].([]any)[0].(map[string]any)["id"] != mine {
 		t.Fatalf("B sees: %s", r.Raw)
 	}
 
