@@ -96,7 +96,8 @@ func sheetDTO(sh Sheet) api.Timesheet {
 		Entries: make([]api.TimesheetEntry, 0, len(sh.Entries)), Days: make([]api.TimesheetDay, 0, len(sh.Days))}
 	for _, e := range sh.Entries {
 		out.Entries = append(out.Entries, api.TimesheetEntry{TaskId: e.TaskID, TaskName: e.TaskName, ProjectId: e.ProjectID, ProjectName: e.ProjectName,
-			ClientName: e.ClientName, Billable: e.Billable, Date: e.WorkDate.API(), Minutes: int(e.Minutes), Note: e.Note})
+			ClientName: e.ClientName, Billable: e.Billable, Date: e.WorkDate.API(), Minutes: int(e.Minutes), Note: e.Note,
+			TodoTitles: titlesPtr(sh.TodoTitles[entryKey(e.TaskID, e.WorkDate)])})
 	}
 	for _, d := range sh.Days {
 		day := api.TimesheetDay{Date: d.Date.API(), LoggedMinutes: d.Logged, AttendedMinutes: d.Attended, HolidayName: d.HolidayName}
@@ -111,6 +112,13 @@ func sheetDTO(sh Sheet) api.Timesheet {
 		out.Days = append(out.Days, day)
 	}
 	return out
+}
+
+func titlesPtr(t []string) *[]string {
+	if len(t) == 0 {
+		return nil
+	}
+	return &t
 }
 
 // --- Clients -----------------------------------------------------------------
@@ -335,4 +343,84 @@ func (h *Handler) GetTimesheet(ctx context.Context, r api.GetTimesheetRequestObj
 		return nil, err
 	}
 	return api.GetTimesheet200JSONResponse(sheetDTO(sh)), nil
+}
+
+// --- To-dos ------------------------------------------------------------------
+
+func todoDTO(t Todo) api.Todo {
+	out := api.Todo{Id: t.ID, Title: t.Title, Note: t.Note, Day: t.Day.API(), DueDate: civil.APIPtr(t.DueDate), ProjectId: t.ProjectID,
+		ProjectName: t.ProjectName, TaskId: t.TaskID, TaskName: t.TaskName, Status: api.TodoStatus(t.Status), DoneAt: t.DoneAt,
+		LoggedMinutes: t.Logged, Logs: make([]api.TodoLog, 0, len(t.Logs)), CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt}
+	if t.EstimateMinutes != nil {
+		e := int(*t.EstimateMinutes)
+		out.EstimateMinutes = &e
+	}
+	for _, l := range t.Logs {
+		out.Logs = append(out.Logs, api.TodoLog{TaskId: l.TaskID, Date: l.Date.API(), Minutes: l.Minutes, WeekStart: l.WeekStart.API(), LoggedAt: l.LoggedAt})
+	}
+	return out
+}
+
+func todosDTO(ts []Todo) []api.Todo {
+	out := make([]api.Todo, 0, len(ts))
+	for _, t := range ts {
+		out = append(out, todoDTO(t))
+	}
+	return out
+}
+
+// GetMyTodos implements api.StrictServerInterface.
+func (h *Handler) GetMyTodos(ctx context.Context, r api.GetMyTodosRequestObject) (api.GetMyTodosResponseObject, error) {
+	d, err := h.svc.MyTodos(ctx, civil.FromAPIPtr(r.Params.Day))
+	if err != nil {
+		return nil, err
+	}
+	return api.GetMyTodos200JSONResponse{Day: d.Day.API(), Today: d.Today.API(), Items: todosDTO(d.Items), CarriedOver: todosDTO(d.Carried)}, nil
+}
+
+// CreateMyTodo implements api.StrictServerInterface.
+func (h *Handler) CreateMyTodo(ctx context.Context, r api.CreateMyTodoRequestObject) (api.CreateMyTodoResponseObject, error) {
+	b := r.Body
+	t, err := h.svc.CreateMyTodo(ctx, TodoInput{Title: b.Title, Note: b.Note, Day: civil.FromAPI(b.Day), DueDate: civil.FromAPIPtr(b.DueDate),
+		Estimate: b.EstimateMinutes, ProjectID: b.ProjectId, TaskID: b.TaskId})
+	if err != nil {
+		return nil, err
+	}
+	return api.CreateMyTodo201JSONResponse(todoDTO(t)), nil
+}
+
+// UpdateMyTodo implements api.StrictServerInterface.
+func (h *Handler) UpdateMyTodo(ctx context.Context, r api.UpdateMyTodoRequestObject) (api.UpdateMyTodoResponseObject, error) {
+	b := r.Body
+	t, err := h.svc.UpdateMyTodo(ctx, r.Id, TodoInput{Title: b.Title, Note: b.Note, Day: civil.FromAPI(b.Day), DueDate: civil.FromAPIPtr(b.DueDate),
+		Estimate: b.EstimateMinutes, ProjectID: b.ProjectId, TaskID: b.TaskId}, b.Done)
+	if err != nil {
+		return nil, err
+	}
+	return api.UpdateMyTodo200JSONResponse(todoDTO(t)), nil
+}
+
+// ReorderMyTodos implements api.StrictServerInterface.
+func (h *Handler) ReorderMyTodos(ctx context.Context, r api.ReorderMyTodosRequestObject) (api.ReorderMyTodosResponseObject, error) {
+	if err := h.svc.ReorderMyTodos(ctx, civil.FromAPI(r.Body.Day), r.Body.Ids); err != nil {
+		return nil, err
+	}
+	return api.ReorderMyTodos204Response{}, nil
+}
+
+// DeleteMyTodo implements api.StrictServerInterface.
+func (h *Handler) DeleteMyTodo(ctx context.Context, r api.DeleteMyTodoRequestObject) (api.DeleteMyTodoResponseObject, error) {
+	if err := h.svc.DeleteMyTodo(ctx, r.Id); err != nil {
+		return nil, err
+	}
+	return api.DeleteMyTodo204Response{}, nil
+}
+
+// LogMyTodo implements api.StrictServerInterface.
+func (h *Handler) LogMyTodo(ctx context.Context, r api.LogMyTodoRequestObject) (api.LogMyTodoResponseObject, error) {
+	t, err := h.svc.LogMyTodo(ctx, r.Id, TodoLogInput{Minutes: r.Body.Minutes, TaskID: r.Body.TaskId, Date: civil.FromAPIPtr(r.Body.Date)})
+	if err != nil {
+		return nil, err
+	}
+	return api.LogMyTodo200JSONResponse(todoDTO(t)), nil
 }

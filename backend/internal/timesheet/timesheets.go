@@ -75,7 +75,11 @@ type Sheet struct {
 	Days         []Day
 	DecisionNote *string
 	DecidedAt    *time.Time
+	// TodoTitles are the to-dos logged to each entry, keyed by entryKey.
+	TodoTitles map[string][]string
 }
+
+func entryKey(taskID uuid.UUID, d civil.Date) string { return taskID.String() + "/" + d.String() }
 
 // EntryInput is one cell of the week: a task, a day, minutes and a note.
 type EntryInput struct {
@@ -134,10 +138,11 @@ type weekData struct {
 	entries    map[uuid.UUID][]store.ListEntriesRow
 	latest     map[uuid.UUID]store.TimesheetSubmission
 	attendance map[uuid.UUID][]AttendanceDay
+	titles     map[uuid.UUID]map[string][]string
 }
 
 func (s *Service) load(ctx context.Context, tx pgx.Tx, q *store.Queries, sheets []store.Timesheet, employeeIDs []uuid.UUID, from, to civil.Date) (weekData, error) {
-	w := weekData{entries: map[uuid.UUID][]store.ListEntriesRow{}, latest: map[uuid.UUID]store.TimesheetSubmission{}}
+	w := weekData{entries: map[uuid.UUID][]store.ListEntriesRow{}, latest: map[uuid.UUID]store.TimesheetSubmission{}, titles: map[uuid.UUID]map[string][]string{}}
 	sheetIDs := make([]uuid.UUID, 0, len(sheets))
 	for _, t := range sheets {
 		sheetIDs = append(sheetIDs, t.ID)
@@ -156,6 +161,19 @@ func (s *Service) load(ctx context.Context, tx pgx.Tx, q *store.Queries, sheets 
 		}
 		for _, x := range subs {
 			w.latest[x.TimesheetID] = x
+		}
+		titles, err := q.TodoTitlesForSheets(ctx, sheetIDs)
+		if err != nil {
+			return w, err
+		}
+		for _, x := range titles {
+			m := w.titles[x.TimesheetID]
+			if m == nil {
+				m = map[string][]string{}
+				w.titles[x.TimesheetID] = m
+			}
+			k := entryKey(x.TaskID, x.WorkDate)
+			m[k] = append(m[k], x.Title)
 		}
 	}
 	att, err := s.attendance.Days(ctx, tx, employeeIDs, from, to)
@@ -177,6 +195,7 @@ func (s *Service) build(ctx context.Context, tx pgx.Tx, w weekData, person Perso
 		if e := w.entries[t.ID]; e != nil {
 			sh.Entries = e
 		}
+		sh.TodoTitles = w.titles[t.ID]
 		for _, e := range sh.Entries {
 			logged[e.WorkDate] += int(e.Minutes)
 			sh.Logged += int(e.Minutes)

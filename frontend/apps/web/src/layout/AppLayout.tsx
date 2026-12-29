@@ -94,18 +94,21 @@ export function AppLayout() {
             <Bell unread={unread} withLabel />
           </nav>
           <div className="rail__foot">
-            <ThemeSwitch compact />
             {install && (
               <button type="button" className="navlink" onClick={() => void install()}>
                 <NavIcon name="install" />
                 <span className="navlink__label">{t("app.install")}</span>
               </button>
             )}
-            {user}
-            <button type="button" className="navlink navlink--quiet" onClick={() => void logout()}>
-              <NavIcon name="signOut" />
-              <span className="navlink__label">{t("nav.signOut")}</span>
-            </button>
+            <div className="account">
+              <div className="account__row">
+                {user}
+                <button type="button" className="account__out" aria-label={t("nav.signOut")} title={t("nav.signOut")} onClick={() => void logout()}>
+                  <NavIcon name="signOut" />
+                </button>
+              </div>
+              <ThemeSwitch compact iconOnly />
+            </div>
             <AppVersion />
           </div>
         </aside>
