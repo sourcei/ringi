@@ -45,7 +45,8 @@
     "organisations": "Organisations",
     "more": "More",
     "closeMenu": "Close menu",
-    "timesheets": "Timesheets"
+    "timesheets": "Timesheets",
+    "todos": "To-dos"
   },
   "roles": {
     "employee": "Employee",
@@ -135,7 +136,17 @@
     "dayOff": "No shift today",
     "requestsTitle": "Your requests",
     "requestsEmpty": "Requests you send appear here, with each decision as it happens.",
-    "requestsAll": "See all your requests"
+    "requestsAll": "See all your requests",
+    "myDayTitle": "My day",
+    "myDayProgress": "{{done}} of {{total}} done",
+    "myDayEmpty": "Nothing planned yet. Add what you want to get done today.",
+    "myDayAllDone": "Everything planned for today is done.",
+    "myDayAdd": "Add a to-do for today",
+    "myDayOpen": "Open to-dos",
+    "myDayMore_one": "Open to-dos, {{count}} more",
+    "myDayMore_other": "Open to-dos, {{count}} more",
+    "leaveEmpty": "No leave balances to show yet. They appear here once HR sets up leave types and policies that apply to you.",
+    "leaveOpen": "Go to leave"
   },
   "admin": {
     "title": "Admin console",
@@ -258,7 +269,8 @@
     "not_allowed": "You aren't on this project.",
     "duplicate": "This task already has time on that day.",
     "day_over_24_hours": "A day can hold at most 24 hours.",
-    "archived": "This has been archived."
+    "archived": "This has been archived.",
+    "order_mismatch": "The list changed in the meantime. Reload and try again."
   },
   "common": {
     "save": "Save",
@@ -994,7 +1006,8 @@
     "optional": "Optional",
     "optionalNamed": "{{name}} (optional holiday)",
     "legend": "Holiday",
-    "legendOptional": "Optional holiday: a working day unless you take it as leave"
+    "legendOptional": "Optional holiday: a working day unless you take it as leave",
+    "noneSoon": "No holidays in the next 90 days."
   },
   "ribbon": {
     "shift": "Shift {{from}} to {{to}}",
@@ -1164,5 +1177,63 @@
     "membersSaved": "Members saved.",
     "details": "Details",
     "backToProjects": "Projects and clients"
+  },
+  "todos": {
+    "title": "To-dos",
+    "lede": "Plan your day. To-dos are private to you until you log their time to your timesheet.",
+    "prevDay": "Previous day",
+    "nextDay": "Next day",
+    "backToToday": "Today",
+    "today": "Today, {{date}}",
+    "titleLabel": "What needs doing?",
+    "moreDetails": "More details",
+    "fewerDetails": "Fewer details",
+    "day": "Planned for",
+    "dueDate": "Due date",
+    "estimate": "Estimate",
+    "estimateHint": "Hours, like 1.5 or 1:30",
+    "project": "Project",
+    "noProject": "No project",
+    "task": "Task",
+    "noTask": "No task",
+    "pickProject": "Choose a project",
+    "pickTask": "Choose a task",
+    "note": "Note",
+    "add": "Add",
+    "save": "Save",
+    "listLabel": "To-dos for the day",
+    "openCount_one": "{{count}} still to do",
+    "openCount_other": "{{count}} still to do",
+    "emptyToday": "Nothing planned for today yet.",
+    "emptyDay": "Nothing planned for this day.",
+    "carriedTitle_one": "Carried over ({{count}})",
+    "carriedTitle_other": "Carried over ({{count}})",
+    "carriedHint": "Unfinished to-dos from earlier days.",
+    "moveToToday": "Move to today",
+    "plannedFor": "Planned for {{date}}",
+    "dueOn": "Due {{date}}",
+    "estimateShort": "Estimate {{hours}}",
+    "loggedShort": "Logged {{hours}}",
+    "status": {
+      "open": "Open",
+      "done": "Done",
+      "overdue": "Overdue"
+    },
+    "moveUp": "Move {{title}} up",
+    "moveDown": "Move {{title}} down",
+    "log": "Log time",
+    "logTitle": "Log time for {{title}}",
+    "hours": "Hours",
+    "logDate": "Day worked",
+    "logAction": "Log to timesheet",
+    "logHint": "The hours are added to that task and day in your timesheet, with this to-do as the note.",
+    "logNoProjects": "You are not on any project yet, so there is no task to log time to.",
+    "edit": "Edit",
+    "editLabel": "Edit {{title}}",
+    "delete": "Delete",
+    "deleteLabel": "Delete {{title}}",
+    "confirmDelete": "Delete this to-do?",
+    "confirmDeleteLogged": "Delete this to-do? The time already logged stays in your timesheet.",
+    "toTimesheet": "Go to my timesheet"
   }
 }

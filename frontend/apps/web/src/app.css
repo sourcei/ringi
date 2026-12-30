@@ -228,6 +228,15 @@
     background-color 140ms ease,
     color 140ms ease;
 }
+.theme-switch__option svg {
+  flex-shrink: 0;
+}
+.theme-switch__option span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .theme-switch__option:hover {
   color: var(--hx-ink);
 }
@@ -378,6 +387,53 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
+}
+/* Rail footer: who is signed in, sign out and theme in one quiet block */
+.account {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.6rem;
+  border-radius: var(--hx-radius-control);
+  background: var(--hx-surface);
+  box-shadow: 0 0 0 1px var(--hx-line);
+}
+.account__row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.account .userchip {
+  flex: 1;
+  padding: 0.15rem;
+  background: transparent;
+}
+.account__out {
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--hx-radius-control);
+  background: transparent;
+  color: var(--hx-moss);
+  cursor: pointer;
+}
+.account__out:hover {
+  color: var(--hx-ink);
+  background: var(--hx-chalk);
+}
+.account__out:focus-visible {
+  outline: 2px solid var(--hx-ink);
+  outline-offset: 1px;
+}
+.account .theme-switch__options {
+  max-width: none;
+}
+.theme-switch--icons .theme-switch__option {
+  min-height: 2rem;
+  padding: 0;
 }
 .userchip {
   display: flex;
@@ -3208,4 +3264,186 @@
 }
 .ts-project-facts dd {
   margin: 0;
+}
+
+/* --- To-dos --------------------------------------------------------------- */
+.todo-form {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0 1.5rem;
+  padding: 1rem;
+  background: var(--hx-surface);
+  border-radius: var(--hx-radius-panel);
+}
+.todo-form__main {
+  display: flex;
+  align-items: end;
+  gap: 0.75rem;
+}
+.todo-form__main > .hx-field {
+  flex: 1;
+}
+.todo-form__details {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.75rem;
+}
+.todo-form__details[hidden] {
+  display: none;
+}
+.todo-form__details > .hx-field:last-child {
+  grid-column: 1 / -1;
+}
+.todo-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.todos {
+  list-style: none;
+  margin: 0.5rem 0 1.5rem;
+  padding: 0;
+  background: var(--hx-surface);
+  border-radius: var(--hx-radius-panel);
+}
+.todos--compact {
+  background: none;
+  margin: 0 0 1rem;
+}
+.todo {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--hx-line);
+}
+.todos--compact .todo {
+  padding: 0.5rem 0;
+}
+.todo:last-child {
+  border-bottom: 0;
+}
+.todo__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.75rem;
+  align-items: start;
+}
+.todo__check {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.2rem;
+  flex: none;
+  accent-color: var(--hx-green);
+}
+.todo__body {
+  min-width: 0;
+}
+.todo__title {
+  display: block;
+  font-weight: 560;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.todo.is-done .todo__title {
+  color: var(--hx-moss);
+  text-decoration: line-through;
+  text-decoration-color: var(--hx-line-strong);
+}
+/* Overdue is the one place the seal marks a to-do: a rule down its edge. */
+.todo.is-overdue {
+  box-shadow: inset 3px 0 0 var(--hx-seal);
+}
+.todos--compact .todo.is-overdue {
+  box-shadow: none;
+}
+.todo__meta > * {
+  white-space: nowrap;
+}
+.todo__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin: 0.2rem 0 0;
+  color: var(--hx-moss);
+  font-size: var(--hx-text-xs);
+}
+.todo__meta:empty {
+  display: none;
+}
+.todo__note {
+  margin: 0.35rem 0 0;
+  font-size: var(--hx-text-xs);
+  white-space: pre-line;
+}
+/* Actions sit on their own line under the details, so the title keeps the
+   full width and no label has to wrap. */
+.todo__actions {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0.4rem 0 0 -0.6rem;
+}
+.todo__actions .hx-button {
+  min-height: 2.25rem;
+  padding: 0.3rem 0.6rem;
+  font-size: var(--hx-text-xs);
+  white-space: nowrap;
+}
+.todo-form__main .hx-button,
+.todo-form__actions .hx-button,
+.myday__add .hx-button {
+  white-space: nowrap;
+}
+.todo-log {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.75rem 0 0 1.9rem;
+  padding: 0.75rem;
+  background: var(--hx-surface-2);
+  border-radius: var(--hx-radius-control);
+}
+.todo-log__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.75rem;
+}
+.todo-log .muted {
+  margin: 0;
+}
+.todos-carried {
+  margin-top: 2rem;
+}
+.tile__sub {
+  color: var(--hx-moss);
+  font-size: var(--hx-text-xs);
+}
+.myday__add {
+  display: flex;
+  align-items: end;
+  gap: 0.5rem;
+}
+.myday__add > .hx-field {
+  flex: 1;
+}
+/* Fields beside a button: drop the field's own bottom margin so the button
+   lines up with the input, and match the input's height. */
+.myday__add {
+  margin-bottom: 1.15rem;
+}
+.myday__add > .hx-field,
+.todo-form__main > .hx-field {
+  margin-bottom: 0;
+}
+.myday__add > .hx-button,
+.todo-form__main > .hx-button {
+  min-height: 2.875rem;
+}
+@media (max-width: 40rem) {
+  .todo-log {
+    margin-left: 0;
+  }
+  .todo-form__main {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }

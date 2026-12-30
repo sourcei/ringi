@@ -38,6 +38,8 @@ tags:
     description: Shifts, rosters, check-ins, attendance days and corrections
   - name: timesheets
     description: Clients, projects, tasks and weekly timesheets
+  - name: todos
+    description: Personal to-dos that can be logged to the timesheet
   - name: reports
     description: Leave, attendance and timesheet reports as JSON or CSV
 
@@ -2949,6 +2951,128 @@ paths:
               schema: {$ref: '#/components/schemas/Timesheet'}
         default:
           $ref: '#/components/responses/Problem'
+  /me/todos:
+    get:
+      tags: [todos]
+      operationId: getMyTodos
+      summary: The caller's to-dos for a day
+      description: >
+        To-dos planned for the day, in the caller's order. When the day is
+        today, unfinished to-dos planned for earlier days come back as
+        carried_over (at most 200, oldest first). To-dos are private to their
+        owner.
+      parameters:
+        - name: day
+          in: query
+          description: Defaults to today in the caller's time zone
+          schema: {type: string, format: date}
+      responses:
+        '200':
+          description: The day
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TodoDay'}
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [todos]
+      operationId: createMyTodo
+      summary: Add a to-do
+      description: Goes to the end of the day's list.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TodoInput'}
+      responses:
+        '201':
+          description: Added
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Todo'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /me/todos/order:
+    put:
+      tags: [todos]
+      operationId: reorderMyTodos
+      summary: Set the order of a day's to-dos
+      description: The list must name every to-do planned for the day, in the new order.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TodoOrderInput'}
+      responses:
+        '204':
+          description: Reordered
+        default:
+          $ref: '#/components/responses/Problem'
+  /me/todos/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [todos]
+      operationId: updateMyTodo
+      summary: Change a to-do
+      description: >
+        Changing the day moves the to-do to the end of that day's list.
+        Setting done marks it finished; clearing it reopens it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TodoUpdate'}
+      responses:
+        '200':
+          description: Changed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Todo'}
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      tags: [todos]
+      operationId: deleteMyTodo
+      summary: Delete a to-do
+      description: Time already logged to a timesheet from it stays in the timesheet.
+      responses:
+        '204':
+          description: Deleted
+        default:
+          $ref: '#/components/responses/Problem'
+  /me/todos/{id}/log:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [todos]
+      operationId: logMyTodo
+      summary: Log time from a to-do to the timesheet
+      description: >
+        Adds the minutes to the timesheet entry for the task and date (the
+        to-do's task and planned day unless given), creating the entry or the
+        week if needed, and uses the to-do's title as the entry's note. The
+        week must be a draft or rejected, the date must not be in the future,
+        and the caller must be a member of the task's project. Linking a
+        to-do to a task by logging makes its title visible to whoever can see
+        that timesheet.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TodoLogInput'}
+      responses:
+        '200':
+          description: Logged
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Todo'}
+        default:
+          $ref: '#/components/responses/Problem'
   /timesheets:
     get:
       tags: [timesheets]
@@ -5011,6 +5135,10 @@ components:
         date: {type: string, format: date}
         minutes: {type: integer, minimum: 1, maximum: 1440}
         note: {type: string}
+        todo_titles:
+          type: array
+          description: Titles of to-dos whose time was logged to this entry
+          items: {type: string}
     TimesheetEntryInput:
       type: object
       required: [task_id, date, minutes]
@@ -5060,6 +5188,112 @@ components:
           type: array
           items: {$ref: '#/components/schemas/TimesheetSummary'}
         next_cursor: {type: string}
+    TodoStatus:
+      type: string
+      description: open, done, or overdue (unfinished and past its due date)
+      enum: [open, done, overdue]
+    TodoLog:
+      type: object
+      required: [task_id, date, minutes, week_start, logged_at]
+      properties:
+        task_id: {type: string, format: uuid}
+        date: {type: string, format: date}
+        minutes: {type: integer, minimum: 1, maximum: 1440}
+        week_start: {type: string, format: date}
+        logged_at: {type: string, format: date-time}
+    Todo:
+      type: object
+      required: [id, title, day, status, logged_minutes, logs, created_at, updated_at]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        note: {type: string}
+        day:
+          type: string
+          format: date
+          description: The day it is planned for
+        due_date: {type: string, format: date}
+        estimate_minutes: {type: integer, minimum: 1, maximum: 1440}
+        project_id: {type: string, format: uuid}
+        project_name: {type: string}
+        task_id: {type: string, format: uuid}
+        task_name: {type: string}
+        status: {$ref: '#/components/schemas/TodoStatus'}
+        done_at: {type: string, format: date-time}
+        logged_minutes: {$ref: '#/components/schemas/Minutes'}
+        logs:
+          type: array
+          items: {$ref: '#/components/schemas/TodoLog'}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    TodoDay:
+      type: object
+      required: [day, today, items, carried_over]
+      properties:
+        day: {type: string, format: date}
+        today: {type: string, format: date}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Todo'}
+        carried_over:
+          type: array
+          description: Unfinished to-dos from earlier days; only filled when day is today
+          items: {$ref: '#/components/schemas/Todo'}
+    TodoInput:
+      type: object
+      required: [title, day]
+      additionalProperties: false
+      properties:
+        title: {type: string, minLength: 1, maxLength: 300}
+        note: {type: string, maxLength: 2000}
+        day: {type: string, format: date}
+        due_date: {type: string, format: date}
+        estimate_minutes: {type: integer, minimum: 1, maximum: 1440}
+        project_id:
+          type: string
+          format: uuid
+          description: A project the caller is a member of
+        task_id:
+          type: string
+          format: uuid
+          description: A task of project_id
+    TodoUpdate:
+      type: object
+      required: [title, day, done]
+      additionalProperties: false
+      properties:
+        title: {type: string, minLength: 1, maxLength: 300}
+        note: {type: string, maxLength: 2000}
+        day: {type: string, format: date}
+        due_date: {type: string, format: date}
+        estimate_minutes: {type: integer, minimum: 1, maximum: 1440}
+        project_id: {type: string, format: uuid}
+        task_id: {type: string, format: uuid}
+        done: {type: boolean}
+    TodoOrderInput:
+      type: object
+      required: [day, ids]
+      additionalProperties: false
+      properties:
+        day: {type: string, format: date}
+        ids:
+          type: array
+          maxItems: 500
+          items: {type: string, format: uuid}
+    TodoLogInput:
+      type: object
+      required: [minutes]
+      additionalProperties: false
+      properties:
+        minutes: {type: integer, minimum: 1, maximum: 1440}
+        task_id:
+          type: string
+          format: uuid
+          description: Required when the to-do has no task
+        date:
+          type: string
+          format: date
+          description: Defaults to the to-do's planned day
     Timesheet:
       allOf:
         - $ref: '#/components/schemas/TimesheetSummary'

@@ -29,3 +29,7 @@ func (Policy) CanListTeam(sc Scope) error {
 	}
 	return problem.ErrForbidden
 }
+
+// OwnsTodo allows only the to-do's owner: to-dos are private. Time logged
+// from one is seen through the timesheet, under the timesheet's rules.
+func (Policy) OwnsTodo(me, owner uuid.UUID) bool { return me == owner }

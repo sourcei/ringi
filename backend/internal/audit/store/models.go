@@ -676,6 +676,34 @@ type TimesheetSubmission struct {
 	DecisionNote  *string
 }
 
+type Todo struct {
+	ID              uuid.UUID
+	TenantID        uuid.UUID
+	EmployeeID      uuid.UUID
+	Day             civil.Date
+	Position        int32
+	Title           string
+	Note            *string
+	DueDate         *civil.Date
+	EstimateMinutes *int32
+	ProjectID       *uuid.UUID
+	TaskID          *uuid.UUID
+	DoneAt          *time.Time
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
+type TodoTimeLog struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	TodoID      uuid.UUID
+	TimesheetID uuid.UUID
+	TaskID      uuid.UUID
+	WorkDate    civil.Date
+	Minutes     int32
+	LoggedAt    time.Time
+}
+
 type User struct {
 	ID           uuid.UUID
 	TenantID     uuid.UUID

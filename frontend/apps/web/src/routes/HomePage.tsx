@@ -13,6 +13,7 @@ import { DayRibbon } from "../layout/DayRibbon";
 import { initials } from "../layout/initials";
 import { clock, useNow } from "../layout/time";
 import { RequestSummary } from "./approvals/RequestSummary";
+import { MyDay } from "./todos/MyDay";
 import { requestTypeLabel } from "./approvals/labels";
 import { formatClock, formatMinutes } from "./attendance/format";
 import { HolidayList } from "./HolidayList";
@@ -30,6 +31,7 @@ export function HomePage() {
       <div className="home__grid">
         <div className="home__col">
           <Waiting />
+          <MyDay />
           {leads && <TeamToday />}
           <MyRequests />
         </div>
@@ -219,7 +221,22 @@ function MyLeave() {
   const { t } = useTranslation();
   const bal = useQuery({ queryKey: ["leave", "balances"], queryFn: () => unwrap(api.GET("/me/leave-balances")), retry: false });
   const tracked = bal.data?.items.filter((b) => b.tracks_balance) ?? [];
-  if (tracked.length === 0) return null;
+  if (bal.isPending) return null;
+  if (tracked.length === 0) {
+    return (
+      <section aria-labelledby="home-leave" className="tile tile--leave">
+        <header className="tile__head">
+          <h2 id="home-leave" className="tile__title">
+            {t("home.leaveTitle")}
+          </h2>
+        </header>
+        <p className="tile__empty">{t("home.leaveEmpty")}</p>
+        <p className="tile__foot">
+          <Link to="/leave">{t("home.leaveOpen")}</Link>
+        </p>
+      </section>
+    );
+  }
   const num = (n: number) => new Intl.NumberFormat(formatLocale(), { maximumFractionDigits: 2 }).format(n);
   return (
     <section aria-labelledby="home-leave" className="tile tile--leave">
@@ -308,7 +325,22 @@ function UpcomingHolidays() {
   end.setUTCDate(end.getUTCDate() + 90);
   const q = useMyHolidays(from, end.toISOString().slice(0, 10));
   const next = [...(q.data?.items ?? [])].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
-  if (!next.length) return null;
+  if (q.isPending) return null;
+  if (!next.length) {
+    return (
+      <section aria-labelledby="home-holidays" className="tile tile--holidays">
+        <header className="tile__head">
+          <h2 id="home-holidays" className="tile__title">
+            {t("holidays.upcoming")}
+          </h2>
+        </header>
+        <p className="tile__empty">{t("holidays.noneSoon")}</p>
+        <p className="tile__foot">
+          <Link to="/attendance">{t("holidays.seeCalendar")}</Link>
+        </p>
+      </section>
+    );
+  }
   return (
     <section aria-labelledby="home-holidays" className="tile tile--holidays">
       <header className="tile__head">

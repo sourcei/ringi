@@ -31,21 +31,23 @@ function ThemeIcon({ theme }: { theme: Theme }) {
 /**
  * System, light or dark, remembered on this device. Native radio buttons, so
  * arrow keys and screen readers work as for any choice of one.
- * `compact` hides the visible legend (the rail and the More sheet).
+ * `compact` hides the visible legend (the rail and the More sheet);
+ * `iconOnly` also hides the option names visually (kept for screen readers,
+ * shown as a tooltip).
  */
-export function ThemeSwitch({ compact = false }: { compact?: boolean }) {
+export function ThemeSwitch({ compact = false, iconOnly = false }: { compact?: boolean; iconOnly?: boolean }) {
   const { t } = useTranslation();
   const [theme, setTheme] = useTheme();
   const name = useId();
   return (
-    <fieldset className={compact ? "theme-switch theme-switch--compact" : "theme-switch"}>
+    <fieldset className={["theme-switch", compact && "theme-switch--compact", iconOnly && "theme-switch--icons"].filter(Boolean).join(" ")}>
       <legend className={compact ? "hx-visually-hidden" : "theme-switch__legend"}>{t("theme.label")}</legend>
       <div className="theme-switch__options">
         {OPTIONS.map((option) => (
-          <label key={option} className="theme-switch__option">
+          <label key={option} className="theme-switch__option" title={iconOnly ? t(`theme.${option}`) : undefined}>
             <input type="radio" name={name} value={option} checked={theme === option} onChange={() => setTheme(option)} />
             <ThemeIcon theme={option} />
-            <span>{t(`theme.${option}`)}</span>
+            <span className={iconOnly ? "hx-visually-hidden" : undefined}>{t(`theme.${option}`)}</span>
           </label>
         ))}
       </div>

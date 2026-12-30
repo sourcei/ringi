@@ -1895,6 +1895,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/todos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The caller's to-dos for a day
+         * @description To-dos planned for the day, in the caller's order. When the day is today, unfinished to-dos planned for earlier days come back as carried_over (at most 200, oldest first). To-dos are private to their owner.
+         */
+        get: operations["getMyTodos"];
+        put?: never;
+        /**
+         * Add a to-do
+         * @description Goes to the end of the day's list.
+         */
+        post: operations["createMyTodo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/todos/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the order of a day's to-dos
+         * @description The list must name every to-do planned for the day, in the new order.
+         */
+        put: operations["reorderMyTodos"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/todos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a to-do
+         * @description Changing the day moves the to-do to the end of that day's list. Setting done marks it finished; clearing it reopens it.
+         */
+        put: operations["updateMyTodo"];
+        post?: never;
+        /**
+         * Delete a to-do
+         * @description Time already logged to a timesheet from it stays in the timesheet.
+         */
+        delete: operations["deleteMyTodo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/todos/{id}/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log time from a to-do to the timesheet
+         * @description Adds the minutes to the timesheet entry for the task and date (the to-do's task and planned day unless given), creating the entry or the week if needed, and uses the to-do's title as the entry's note. The week must be a draft or rejected, the date must not be in the future, and the caller must be a member of the task's project. Linking a to-do to a task by logging makes its title visible to whoever can see that timesheet.
+         */
+        post: operations["logMyTodo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/timesheets": {
         parameters: {
             query?: never;
@@ -3493,6 +3585,8 @@ export interface components {
             date: string;
             minutes: number;
             note?: string;
+            /** @description Titles of to-dos whose time was logged to this entry */
+            todo_titles?: string[];
         };
         TimesheetEntryInput: {
             /** Format: uuid */
@@ -3532,6 +3626,111 @@ export interface components {
         TimesheetPage: {
             items: components["schemas"]["TimesheetSummary"][];
             next_cursor?: string;
+        };
+        /**
+         * @description open, done, or overdue (unfinished and past its due date)
+         * @enum {string}
+         */
+        TodoStatus: "open" | "done" | "overdue";
+        TodoLog: {
+            /** Format: uuid */
+            task_id: string;
+            /** Format: date */
+            date: string;
+            minutes: number;
+            /** Format: date */
+            week_start: string;
+            /** Format: date-time */
+            logged_at: string;
+        };
+        Todo: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            note?: string;
+            /**
+             * Format: date
+             * @description The day it is planned for
+             */
+            day: string;
+            /** Format: date */
+            due_date?: string;
+            estimate_minutes?: number;
+            /** Format: uuid */
+            project_id?: string;
+            project_name?: string;
+            /** Format: uuid */
+            task_id?: string;
+            task_name?: string;
+            status: components["schemas"]["TodoStatus"];
+            /** Format: date-time */
+            done_at?: string;
+            logged_minutes: components["schemas"]["Minutes"];
+            logs: components["schemas"]["TodoLog"][];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        TodoDay: {
+            /** Format: date */
+            day: string;
+            /** Format: date */
+            today: string;
+            items: components["schemas"]["Todo"][];
+            /** @description Unfinished to-dos from earlier days; only filled when day is today */
+            carried_over: components["schemas"]["Todo"][];
+        };
+        TodoInput: {
+            title: string;
+            note?: string;
+            /** Format: date */
+            day: string;
+            /** Format: date */
+            due_date?: string;
+            estimate_minutes?: number;
+            /**
+             * Format: uuid
+             * @description A project the caller is a member of
+             */
+            project_id?: string;
+            /**
+             * Format: uuid
+             * @description A task of project_id
+             */
+            task_id?: string;
+        };
+        TodoUpdate: {
+            title: string;
+            note?: string;
+            /** Format: date */
+            day: string;
+            /** Format: date */
+            due_date?: string;
+            estimate_minutes?: number;
+            /** Format: uuid */
+            project_id?: string;
+            /** Format: uuid */
+            task_id?: string;
+            done: boolean;
+        };
+        TodoOrderInput: {
+            /** Format: date */
+            day: string;
+            ids: string[];
+        };
+        TodoLogInput: {
+            minutes: number;
+            /**
+             * Format: uuid
+             * @description Required when the to-do has no task
+             */
+            task_id?: string;
+            /**
+             * Format: date
+             * @description Defaults to the to-do's planned day
+             */
+            date?: string;
         };
         Timesheet: components["schemas"]["TimesheetSummary"] & {
             /** Format: date */
@@ -7212,6 +7411,159 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Timesheet"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyTodos: {
+        parameters: {
+            query?: {
+                /** @description Defaults to today in the caller's time zone */
+                day?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The day */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodoDay"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createMyTodo: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated key; repeating a request with the same key returns the first response. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TodoInput"];
+            };
+        };
+        responses: {
+            /** @description Added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Todo"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    reorderMyTodos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TodoOrderInput"];
+            };
+        };
+        responses: {
+            /** @description Reordered */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateMyTodo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TodoUpdate"];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Todo"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteMyTodo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    logMyTodo: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated key; repeating a request with the same key returns the first response. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TodoLogInput"];
+            };
+        };
+        responses: {
+            /** @description Logged */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Todo"];
                 };
             };
             default: components["responses"]["Problem"];

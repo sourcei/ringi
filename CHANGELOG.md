@@ -6,7 +6,45 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-29
+
+Everyone can plan their day with to-dos, and log them straight to their
+timesheet.
+
+### Added
+
+- **To-dos**, a private list for each day.
+  - **My day** on Home lists today's to-dos and overdue ones, with a quick
+    add. **To-dos** in the main menu shows any day, with unfinished to-dos
+    from earlier days carried into today and a button to move them.
+  - A to-do can have a due date, an estimate, a note, and a link to one of
+    the person's projects and tasks. Past-due unfinished to-dos show as
+    **Overdue**.
+  - **Log time** adds a to-do's hours to the timesheet for its task and day,
+    with the to-do as the entry's note. Logging an unlinked to-do asks for
+    the task. Hours add to what is already logged; weeks waiting for or past
+    approval refuse it.
+  - To-dos are private to their owner. Once logged, the to-do's title shows
+    on the timesheet entry, where the manager can see it. Deleting a to-do
+    keeps the logged time.
+
+### Changed
+
+- **Home** always shows the **Your leave** and **Upcoming holidays** cards.
+  When there is nothing to show they say so, with a link to Leave or the
+  holiday calendar, instead of leaving an empty column.
+- The bottom of the sidebar is one card: your name with a sign-out button
+  beside it, and the theme switch below as three icons (System, Light,
+  Dark). The names show on hover and are read by screen readers.
+
+### Fixed
+
+- The System icon in the theme switch no longer shrinks when its label is
+  long.
+
 ## [1.3.0] - 2026-12-27
+
+People log hours against projects and send their week for approval.
 
 ### Added
 
