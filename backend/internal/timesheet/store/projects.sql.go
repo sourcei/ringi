@@ -119,8 +119,8 @@ func (q *Queries) CreateClient(ctx context.Context, arg CreateClientParams) (Cli
 }
 
 const createProject = `-- name: CreateProject :one
-INSERT INTO projects (id, tenant_id, client_id, name, code, description, budget_minutes, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)
+INSERT INTO projects (id, tenant_id, client_id, name, key, track_time, code, description, budget_minutes, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)
 RETURNING id
 `
 
@@ -129,6 +129,8 @@ type CreateProjectParams struct {
 	TenantID      uuid.UUID
 	ClientID      *uuid.UUID
 	Name          string
+	Key           string
+	TrackTime     bool
 	Code          *string
 	Description   *string
 	BudgetMinutes *int32
@@ -141,6 +143,8 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (u
 		arg.TenantID,
 		arg.ClientID,
 		arg.Name,
+		arg.Key,
+		arg.TrackTime,
 		arg.Code,
 		arg.Description,
 		arg.BudgetMinutes,
@@ -206,7 +210,7 @@ func (q *Queries) DeleteMembersExcept(ctx context.Context, arg DeleteMembersExce
 const employeesOnProjects = `-- name: EmployeesOnProjects :many
 SELECT DISTINCT m.employee_id FROM project_members m
 JOIN projects p ON p.id = m.project_id
-WHERE p.archived_at IS NULL AND m.employee_id = ANY($1::uuid[])
+WHERE p.archived_at IS NULL AND p.track_time AND m.employee_id = ANY($1::uuid[])
 `
 
 func (q *Queries) EmployeesOnProjects(ctx context.Context, employeeIds []uuid.UUID) ([]uuid.UUID, error) {
@@ -247,8 +251,29 @@ func (q *Queries) GetClient(ctx context.Context, id uuid.UUID) (Client, error) {
 	return i, err
 }
 
+const getMember = `-- name: GetMember :one
+SELECT employee_id, lead FROM project_members WHERE project_id = $1 AND employee_id = $2
+`
+
+type GetMemberParams struct {
+	ProjectID  uuid.UUID
+	EmployeeID uuid.UUID
+}
+
+type GetMemberRow struct {
+	EmployeeID uuid.UUID
+	Lead       bool
+}
+
+func (q *Queries) GetMember(ctx context.Context, arg GetMemberParams) (GetMemberRow, error) {
+	row := q.db.QueryRow(ctx, getMember, arg.ProjectID, arg.EmployeeID)
+	var i GetMemberRow
+	err := row.Scan(&i.EmployeeID, &i.Lead)
+	return i, err
+}
+
 const getProject = `-- name: GetProject :one
-SELECT p.id, p.tenant_id, p.client_id, p.name, p.code, p.description, p.budget_minutes, p.created_at, p.updated_at, p.archived_at, c.name AS client_name FROM projects p
+SELECT p.id, p.tenant_id, p.client_id, p.name, p.code, p.description, p.budget_minutes, p.created_at, p.updated_at, p.archived_at, p.key, p.track_time, c.name AS client_name FROM projects p
 LEFT JOIN clients c ON c.id = p.client_id
 WHERE p.id = $1
 `
@@ -264,6 +289,8 @@ type GetProjectRow struct {
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	ArchivedAt    *time.Time
+	Key           string
+	TrackTime     bool
 	ClientName    *string
 }
 
@@ -281,6 +308,8 @@ func (q *Queries) GetProject(ctx context.Context, id uuid.UUID) (GetProjectRow, 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ArchivedAt,
+		&i.Key,
+		&i.TrackTime,
 		&i.ClientName,
 	)
 	return i, err
@@ -306,17 +335,37 @@ func (q *Queries) GetTask(ctx context.Context, id uuid.UUID) (ProjectTask, error
 	return i, err
 }
 
-const isMember = `-- name: IsMember :one
-SELECT EXISTS (SELECT 1 FROM project_members WHERE project_id = $1 AND employee_id = $2)
+const keysLike = `-- name: KeysLike :many
+SELECT key FROM projects WHERE starts_with(key, $1::text)
 `
 
-type IsMemberParams struct {
-	ProjectID  uuid.UUID
-	EmployeeID uuid.UUID
+func (q *Queries) KeysLike(ctx context.Context, prefix string) ([]string, error) {
+	rows, err := q.db.Query(ctx, keysLike, prefix)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var key string
+		if err := rows.Scan(&key); err != nil {
+			return nil, err
+		}
+		items = append(items, key)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
-func (q *Queries) IsMember(ctx context.Context, arg IsMemberParams) (bool, error) {
-	row := q.db.QueryRow(ctx, isMember, arg.ProjectID, arg.EmployeeID)
+const leadsAny = `-- name: LeadsAny :one
+SELECT EXISTS (SELECT 1 FROM project_members m JOIN projects p ON p.id = m.project_id
+    WHERE m.employee_id = $1 AND m.lead AND p.archived_at IS NULL)
+`
+
+func (q *Queries) LeadsAny(ctx context.Context, employeeID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, leadsAny, employeeID)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
@@ -370,22 +419,27 @@ func (q *Queries) ListClients(ctx context.Context, arg ListClientsParams) ([]Cli
 }
 
 const listMembers = `-- name: ListMembers :many
-SELECT employee_id FROM project_members WHERE project_id = $1
+SELECT employee_id, lead FROM project_members WHERE project_id = $1
 `
 
-func (q *Queries) ListMembers(ctx context.Context, projectID uuid.UUID) ([]uuid.UUID, error) {
+type ListMembersRow struct {
+	EmployeeID uuid.UUID
+	Lead       bool
+}
+
+func (q *Queries) ListMembers(ctx context.Context, projectID uuid.UUID) ([]ListMembersRow, error) {
 	rows, err := q.db.Query(ctx, listMembers, projectID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []uuid.UUID{}
+	items := []ListMembersRow{}
 	for rows.Next() {
-		var employee_id uuid.UUID
-		if err := rows.Scan(&employee_id); err != nil {
+		var i ListMembersRow
+		if err := rows.Scan(&i.EmployeeID, &i.Lead); err != nil {
 			return nil, err
 		}
-		items = append(items, employee_id)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -394,16 +448,21 @@ func (q *Queries) ListMembers(ctx context.Context, projectID uuid.UUID) ([]uuid.
 }
 
 const listProjects = `-- name: ListProjects :many
-SELECT p.id, p.tenant_id, p.client_id, p.name, p.code, p.description, p.budget_minutes, p.created_at, p.updated_at, p.archived_at, c.name AS client_name FROM projects p
+SELECT p.id, p.tenant_id, p.client_id, p.name, p.code, p.description, p.budget_minutes, p.created_at, p.updated_at, p.archived_at, p.key, p.track_time, c.name AS client_name FROM projects p
 LEFT JOIN clients c ON c.id = p.client_id
 WHERE ($1::boolean OR p.archived_at IS NULL)
-  AND ($2::uuid IS NULL OR (lower(p.name), p.id) > ($3::text, $2::uuid))
+  -- Only projects this person leads, or belongs to, when given.
+  AND ($2::uuid IS NULL OR EXISTS (SELECT 1 FROM project_members m WHERE m.project_id = p.id AND m.employee_id = $2::uuid AND m.lead))
+  AND ($3::uuid IS NULL OR EXISTS (SELECT 1 FROM project_members m WHERE m.project_id = p.id AND m.employee_id = $3::uuid))
+  AND ($4::uuid IS NULL OR (lower(p.name), p.id) > ($5::text, $4::uuid))
 ORDER BY lower(p.name), p.id
-LIMIT $4
+LIMIT $6
 `
 
 type ListProjectsParams struct {
 	IncludeArchived bool
+	LeadID          *uuid.UUID
+	MemberID        *uuid.UUID
 	AfterID         *uuid.UUID
 	AfterKey        string
 	RowLimit        int32
@@ -420,12 +479,16 @@ type ListProjectsRow struct {
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	ArchivedAt    *time.Time
+	Key           string
+	TrackTime     bool
 	ClientName    *string
 }
 
 func (q *Queries) ListProjects(ctx context.Context, arg ListProjectsParams) ([]ListProjectsRow, error) {
 	rows, err := q.db.Query(ctx, listProjects,
 		arg.IncludeArchived,
+		arg.LeadID,
+		arg.MemberID,
 		arg.AfterID,
 		arg.AfterKey,
 		arg.RowLimit,
@@ -448,6 +511,8 @@ func (q *Queries) ListProjects(ctx context.Context, arg ListProjectsParams) ([]L
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.ArchivedAt,
+			&i.Key,
+			&i.TrackTime,
 			&i.ClientName,
 		); err != nil {
 			return nil, err
@@ -495,10 +560,10 @@ func (q *Queries) ListTasks(ctx context.Context, projectIds []uuid.UUID) ([]Proj
 }
 
 const memberProjects = `-- name: MemberProjects :many
-SELECT p.id, p.tenant_id, p.client_id, p.name, p.code, p.description, p.budget_minutes, p.created_at, p.updated_at, p.archived_at, c.name AS client_name FROM projects p
+SELECT p.id, p.tenant_id, p.client_id, p.name, p.code, p.description, p.budget_minutes, p.created_at, p.updated_at, p.archived_at, p.key, p.track_time, c.name AS client_name FROM projects p
 JOIN project_members m ON m.project_id = p.id
 LEFT JOIN clients c ON c.id = p.client_id
-WHERE m.employee_id = $1 AND p.archived_at IS NULL
+WHERE m.employee_id = $1 AND p.archived_at IS NULL AND p.track_time
 ORDER BY lower(p.name), p.id
 `
 
@@ -513,6 +578,8 @@ type MemberProjectsRow struct {
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	ArchivedAt    *time.Time
+	Key           string
+	TrackTime     bool
 	ClientName    *string
 }
 
@@ -536,6 +603,8 @@ func (q *Queries) MemberProjects(ctx context.Context, employeeID uuid.UUID) ([]M
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.ArchivedAt,
+			&i.Key,
+			&i.TrackTime,
 			&i.ClientName,
 		); err != nil {
 			return nil, err
@@ -546,6 +615,20 @@ func (q *Queries) MemberProjects(ctx context.Context, employeeID uuid.UUID) ([]M
 		return nil, err
 	}
 	return items, nil
+}
+
+const setLeads = `-- name: SetLeads :exec
+UPDATE project_members SET lead = (employee_id = ANY($1::uuid[])) WHERE project_id = $2
+`
+
+type SetLeadsParams struct {
+	Leads     []uuid.UUID
+	ProjectID uuid.UUID
+}
+
+func (q *Queries) SetLeads(ctx context.Context, arg SetLeadsParams) error {
+	_, err := q.db.Exec(ctx, setLeads, arg.Leads, arg.ProjectID)
+	return err
 }
 
 const updateClient = `-- name: UpdateClient :one
@@ -573,14 +656,16 @@ func (q *Queries) UpdateClient(ctx context.Context, arg UpdateClientParams) (Cli
 }
 
 const updateProject = `-- name: UpdateProject :execrows
-UPDATE projects SET client_id = $1, name = $2, code = $3, description = $4,
-    budget_minutes = $5, updated_at = $6
-WHERE id = $7
+UPDATE projects SET client_id = $1, name = $2, key = $3, track_time = $4, code = $5, description = $6,
+    budget_minutes = $7, updated_at = $8
+WHERE id = $9
 `
 
 type UpdateProjectParams struct {
 	ClientID      *uuid.UUID
 	Name          string
+	Key           string
+	TrackTime     bool
 	Code          *string
 	Description   *string
 	BudgetMinutes *int32
@@ -592,6 +677,8 @@ func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (i
 	result, err := q.db.Exec(ctx, updateProject,
 		arg.ClientID,
 		arg.Name,
+		arg.Key,
+		arg.TrackTime,
 		arg.Code,
 		arg.Description,
 		arg.BudgetMinutes,

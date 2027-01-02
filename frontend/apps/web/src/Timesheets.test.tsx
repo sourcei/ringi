@@ -171,7 +171,7 @@ describe("timesheets", () => {
 
   it("lets HR create a project and add a task", async () => {
     const user = userEvent.setup();
-    const detail = { id: "p9", name: "Portal", archived: false, created_at: "2026-03-01T00:00:00Z", updated_at: "2026-03-01T00:00:00Z", tasks: [], members: [] };
+    const detail = { id: "p9", name: "Portal", key: "PORT", track_time: true, archived: false, created_at: "2026-03-01T00:00:00Z", updated_at: "2026-03-01T00:00:00Z", tasks: [], members: [] };
     let created: Record<string, unknown> | undefined;
     let task: Record<string, unknown> | undefined;
     mockApi({
@@ -188,7 +188,7 @@ describe("timesheets", () => {
         task = (await req.json()) as Record<string, unknown>;
         return json({ id: "tk9", project_id: "p9", name: "Build", billable: true, archived: false }, 201);
       },
-      "GET /employees": () => json({ items: [] }),
+      "GET /projects/p9/people": () => json({ items: [] }),
     });
     renderAt("/admin/projects");
     expect(await screen.findByText(/No projects yet/)).toBeInTheDocument();
@@ -198,7 +198,7 @@ describe("timesheets", () => {
     await user.type(screen.getByLabelText(/Budget \(hours\)/), "100");
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("heading", { name: /Portal/, level: 1 })).toBeInTheDocument();
-    expect(created).toEqual({ name: "Portal", client_id: "c1", budget_minutes: 6000 });
+    expect(created).toEqual({ name: "Portal", track_time: true, client_id: "c1", budget_minutes: 6000 });
     expect(screen.getByText("Add at least one task so people can log time.")).toBeInTheDocument();
     await user.type(screen.getByLabelText("Task name"), "Build");
     await user.click(screen.getByRole("button", { name: "Add task" }));

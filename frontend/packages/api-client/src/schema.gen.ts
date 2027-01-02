@@ -1654,7 +1654,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List clients (HR) */
+        /** List clients (anyone who can create projects) */
         get: operations["listClients"];
         put?: never;
         /** Create a client (HR) */
@@ -1695,10 +1695,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List projects (HR) */
+        /** List projects (HR sees all, project leads those they lead) */
         get: operations["listProjects"];
         put?: never;
-        /** Create a project (HR) */
+        /**
+         * Create a project (HR, managers and project leads)
+         * @description Managers and project leads join the new project as its lead. HR sets projects up for others and is not added.
+         */
         post: operations["createProject"];
         delete?: never;
         options?: never;
@@ -1715,13 +1718,13 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Get a project with its tasks and members (HR) */
+        /** Get a project with its tasks and members (HR and its leads) */
         get: operations["getProject"];
-        /** Replace a project's details (HR) */
+        /** Replace a project's details (HR and its leads) */
         put: operations["updateProject"];
         post?: never;
         /**
-         * Archive a project (HR)
+         * Archive a project (HR and its leads)
          * @description People can no longer log new time on it; logged time stays in timesheets and reports.
          */
         delete: operations["archiveProject"];
@@ -1740,7 +1743,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Replace who can log time on a project (HR) */
+        /** Replace who is on a project (HR and its leads) */
         put: operations["setProjectMembers"];
         post?: never;
         delete?: never;
@@ -1760,7 +1763,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Add a task to a project (HR) */
+        /** Add a task to a project (HR and its leads) */
         post: operations["createProjectTask"];
         delete?: never;
         options?: never;
@@ -1779,12 +1782,12 @@ export interface paths {
         };
         get?: never;
         /**
-         * Rename a task or change whether it is billable (HR)
+         * Rename a task or change whether it is billable (HR and project leads)
          * @description Billable applies to all time on the task, including time already logged.
          */
         put: operations["updateProjectTask"];
         post?: never;
-        /** Archive a task (HR) */
+        /** Archive a task (HR and project leads) */
         delete: operations["archiveProjectTask"];
         options?: never;
         head?: never;
@@ -1889,6 +1892,152 @@ export interface paths {
         put?: never;
         /** Take a submitted week back to draft */
         post: operations["withdrawMyTimesheet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/planner/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the projects whose board the caller can open
+         * @description HR sees every project; everyone else the projects they are on. Includes projects that don't track time.
+         */
+        get: operations["listPlannerProjects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{id}/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Find people to add to a project (HR and its leads)
+         * @description Active employees whose name or code contains the text, by name, at most 20.
+         */
+        get: operations["searchProjectCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{id}/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A project's board (its members and HR)
+         * @description Every open issue, and issues finished in the last 14 days, in column order.
+         */
+        get: operations["getBoard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{id}/columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace a board's columns, in order (HR and its leads)
+         * @description Columns with an id are kept and renamed, those without are added, and those left out are removed, which is refused while they hold issues. At least one column must be for finished work and one for open work.
+         */
+        put: operations["setBoardColumns"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{id}/issues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** List a project's issues, newest first */
+        get: operations["listIssues"];
+        put?: never;
+        /** Create an issue (project members and HR) */
+        post: operations["createIssue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/issues/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Get an issue */
+        get: operations["getIssue"];
+        /** Replace an issue's details (project members and HR) */
+        put: operations["updateIssue"];
+        post?: never;
+        /** Delete an issue (whoever created it, the project's leads and HR) */
+        delete: operations["deleteIssue"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/issues/{id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move an issue to a column or a place in it */
+        post: operations["moveIssue"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3500,6 +3649,10 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /** @description Prefix of the project's issue numbers, such as PRT in PRT-42 */
+            key: string;
+            /** @description Whether people can log time on it in timesheets */
+            track_time: boolean;
             code?: string;
             description?: string;
             /** Format: uuid */
@@ -3514,6 +3667,10 @@ export interface components {
         };
         ProjectInput: {
             name: string;
+            /** @description Unique in the organisation. Omit to derive one from the code or name, or to keep the current one. */
+            key?: string;
+            /** @description Omit for true on a new project, or to keep the current setting. */
+            track_time?: boolean;
             code?: string;
             description?: string;
             /** Format: uuid */
@@ -3539,6 +3696,8 @@ export interface components {
             employee_id: string;
             employee_name: string;
             employee_code?: string;
+            /** @description Whether they lead the project */
+            lead?: boolean;
         };
         ProjectDetail: components["schemas"]["Project"] & {
             /** @description Active and archived tasks, active first */
@@ -3547,6 +3706,8 @@ export interface components {
         };
         ProjectMembersInput: {
             employee_ids: string[];
+            /** @description Who leads the project; each must be in employee_ids. Omit to keep the current leads who stay. */
+            lead_ids?: string[];
         };
         MyProject: {
             /** Format: uuid */
@@ -3642,6 +3803,131 @@ export interface components {
             week_start: string;
             /** Format: date-time */
             logged_at: string;
+        };
+        /** @enum {string} */
+        IssueType: "task" | "bug" | "story";
+        /** @enum {string} */
+        IssuePriority: "low" | "medium" | "high" | "urgent";
+        /**
+         * @description What the column means, whatever it is called
+         * @enum {string}
+         */
+        ColumnCategory: "todo" | "in_progress" | "done";
+        PlannerProjectPage: {
+            items: components["schemas"]["Project"][];
+            next_cursor?: string;
+            /** @description Whether the caller may create projects */
+            can_create: boolean;
+        };
+        BoardColumn: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            category: components["schemas"]["ColumnCategory"];
+        };
+        BoardColumnInput: {
+            /** Format: uuid */
+            id?: string;
+            name: string;
+            category: components["schemas"]["ColumnCategory"];
+        };
+        BoardColumnsInput: {
+            columns: components["schemas"]["BoardColumnInput"][];
+        };
+        Board: {
+            project: components["schemas"]["Project"];
+            columns: components["schemas"]["BoardColumn"][];
+            /** @description In board order within each column, without descriptions */
+            issues: components["schemas"]["Issue"][];
+            members: components["schemas"]["ProjectMember"][];
+            /** @description Whether the caller may change columns, members and settings */
+            can_manage: boolean;
+        };
+        Issue: {
+            /** Format: uuid */
+            id: string;
+            /** @description Such as PRT-42 */
+            key: string;
+            number: number;
+            /** Format: uuid */
+            project_id: string;
+            title: string;
+            /** @description Markdown */
+            description?: string;
+            type: components["schemas"]["IssueType"];
+            priority: components["schemas"]["IssuePriority"];
+            /** Format: uuid */
+            column_id: string;
+            /** Format: uuid */
+            assignee_id?: string;
+            assignee_name?: string;
+            /** Format: uuid */
+            reporter_id?: string;
+            reporter_name?: string;
+            /** Format: date */
+            due_date?: string;
+            estimate_minutes?: number;
+            labels: string[];
+            can_delete: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /**
+             * Format: date-time
+             * @description When it reached a column for finished work
+             */
+            closed_at?: string;
+        };
+        IssuePage: {
+            items: components["schemas"]["Issue"][];
+            next_cursor?: string;
+        };
+        IssueInput: {
+            title: string;
+            /** @description Markdown */
+            description?: string;
+            type: components["schemas"]["IssueType"];
+            priority: components["schemas"]["IssuePriority"];
+            /**
+             * Format: uuid
+             * @description Must be on the project
+             */
+            assignee_id?: string;
+            /** Format: date */
+            due_date?: string;
+            estimate_minutes?: number;
+            labels?: string[];
+            /**
+             * Format: uuid
+             * @description Omit for the first column
+             */
+            column_id?: string;
+        };
+        IssueUpdate: {
+            title: string;
+            /** @description Markdown */
+            description?: string;
+            type: components["schemas"]["IssueType"];
+            priority: components["schemas"]["IssuePriority"];
+            /**
+             * Format: uuid
+             * @description Must be on the project
+             */
+            assignee_id?: string;
+            /** Format: date */
+            due_date?: string;
+            estimate_minutes?: number;
+            labels?: string[];
+        };
+        IssueMove: {
+            /** Format: uuid */
+            column_id: string;
+            /**
+             * Format: uuid
+             * @description The issue in that column to put it above; omit for the end
+             */
+            before_id?: string;
         };
         Todo: {
             /** Format: uuid */
@@ -7411,6 +7697,276 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Timesheet"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPlannerProjects: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from a previous page's next_cursor */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+                include_archived?: components["parameters"]["IncludeArchived"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of projects, by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannerProjectPage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    searchProjectCandidates: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Matching people */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ProjectMember"][];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The board */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Board"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    setBoardColumns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardColumnsInput"];
+            };
+        };
+        responses: {
+            /** @description The board with its new columns */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Board"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listIssues: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from a previous page's next_cursor */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+                /** @description Text in the title, or an issue number or key */
+                q?: string;
+                column_id?: string;
+                assignee_id?: string;
+                type?: components["schemas"]["IssueType"];
+                priority?: components["schemas"]["IssuePriority"];
+                label?: string;
+                /** @description Leave out finished issues */
+                open_only?: boolean;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of issues */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuePage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createIssue: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated key; repeating a request with the same key returns the first response. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Issue"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getIssue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The issue */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Issue"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateIssue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueUpdate"];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Issue"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteIssue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    moveIssue: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated key; repeating a request with the same key returns the first response. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueMove"];
+            };
+        };
+        responses: {
+            /** @description Moved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Issue"];
                 };
             };
             default: components["responses"]["Problem"];

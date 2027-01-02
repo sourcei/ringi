@@ -7,10 +7,6 @@ FRONTEND := frontend
 GOTOOL   := cd $(BACKEND) && go tool -modfile=tools/go.mod
 COMPOSE  := docker compose -f deploy/docker-compose.yml --env-file deploy/.env
 
-# Default migration target: the dev stack's Postgres, as the schema owner.
-RINGI_MIGRATION_DATABASE_URL ?= postgres://ringi:ringi-owner-dev@localhost:5432/ringi?sslmode=disable
-export RINGI_MIGRATION_DATABASE_URL
-
 # OpenAPI breaking-change check compares against this git ref.
 OPENAPI_BASE ?= origin/main
 
@@ -97,17 +93,29 @@ gen: $(FRONTEND)/node_modules ## Run sqlc, oapi-codegen and regenerate the TypeS
 	$(GOTOOL) oapi-codegen -config api/oapi-codegen.yaml api/openapi.yaml
 	cd $(FRONTEND) && pnpm gen
 
+# Migrations run in backend/, so name the settings file by its full path:
+# RINGI_ENV_FILE if given, else backend/.env, else .env in this folder.
+# Variables already set in the environment win over the file.
+MIGRATE_ENV_FILE := $(abspath $(or $(RINGI_ENV_FILE),$(firstword $(wildcard $(BACKEND)/.env .env))))
+# Without a file: the dev stack's Postgres, as the schema owner. Only then,
+# because an exported default would win over the file.
+ifeq ($(MIGRATE_ENV_FILE),)
+RINGI_MIGRATION_DATABASE_URL ?= postgres://ringi:ringi-owner-dev@localhost:5432/ringi?sslmode=disable
+export RINGI_MIGRATION_DATABASE_URL
+endif
+API_MIGRATE = cd $(BACKEND) && RINGI_ENV_FILE="$(MIGRATE_ENV_FILE)" go run ./cmd/api migrate
+
 .PHONY: migrate
-migrate: ## Apply migrations (RINGI_MIGRATION_DATABASE_URL, schema owner)
-	cd $(BACKEND) && go run ./cmd/api migrate up
+migrate: ## Apply migrations (RINGI_MIGRATION_DATABASE_URL from the environment or .env, schema owner)
+	$(API_MIGRATE) up
 
 .PHONY: migrate-down
 migrate-down: ## Roll back the most recent migration
-	cd $(BACKEND) && go run ./cmd/api migrate down
+	$(API_MIGRATE) down
 
 .PHONY: migrate-status
 migrate-status: ## Show migration status
-	cd $(BACKEND) && go run ./cmd/api migrate status
+	$(API_MIGRATE) status
 
 .PHONY: test
 test: test-go test-web ## Go unit + integration tests (testcontainers) and frontend tests

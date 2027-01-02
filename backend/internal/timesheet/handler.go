@@ -33,7 +33,7 @@ func minutesPtr(v *int32) *api.Minutes {
 }
 
 func projectDTO(p Project) api.Project {
-	return api.Project{Id: p.ID, Name: p.Name, Code: p.Code, Description: p.Description, ClientId: p.ClientID, ClientName: p.ClientName,
+	return api.Project{Id: p.ID, Name: p.Name, Key: p.Key, TrackTime: p.TrackTime, Code: p.Code, Description: p.Description, ClientId: p.ClientID, ClientName: p.ClientName,
 		BudgetMinutes: minutesPtr(p.BudgetMinutes), Archived: p.ArchivedAt != nil, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt}
 }
 
@@ -51,22 +51,27 @@ func tasksDTO(ts []store.ProjectTask) []api.ProjectTask {
 
 func detailDTO(d ProjectDetail) api.ProjectDetail {
 	p := projectDTO(d.Project)
-	out := api.ProjectDetail{Id: p.Id, Name: p.Name, Code: p.Code, Description: p.Description, ClientId: p.ClientId, ClientName: p.ClientName,
+	out := api.ProjectDetail{Id: p.Id, Name: p.Name, Key: p.Key, TrackTime: p.TrackTime, Code: p.Code, Description: p.Description, ClientId: p.ClientId, ClientName: p.ClientName,
 		BudgetMinutes: p.BudgetMinutes, Archived: p.Archived, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt, Tasks: tasksDTO(d.Tasks),
 		Members: make([]api.ProjectMember, 0, len(d.Members))}
 	for _, m := range d.Members {
-		x := api.ProjectMember{EmployeeId: m.ID, EmployeeName: m.Name}
-		if m.Code != "" {
-			code := m.Code
-			x.EmployeeCode = &code
-		}
+		x := memberDTO(m.Person)
+		x.Lead = &m.Lead
 		out.Members = append(out.Members, x)
 	}
 	return out
 }
 
+func memberDTO(p Person) api.ProjectMember {
+	x := api.ProjectMember{EmployeeId: p.ID, EmployeeName: p.Name}
+	if p.Code != "" {
+		x.EmployeeCode = &p.Code
+	}
+	return x
+}
+
 func projectInput(b api.ProjectInput) ProjectInput {
-	in := ProjectInput{Name: b.Name, Code: b.Code, Description: b.Description, ClientID: b.ClientId}
+	in := ProjectInput{Name: b.Name, Key: b.Key, TrackTime: b.TrackTime, Code: b.Code, Description: b.Description, ClientID: b.ClientId}
 	if b.BudgetMinutes != nil {
 		v := int32(*b.BudgetMinutes)
 		in.BudgetMinutes = &v
@@ -222,7 +227,7 @@ func (h *Handler) ArchiveProject(ctx context.Context, r api.ArchiveProjectReques
 
 // SetProjectMembers implements api.StrictServerInterface.
 func (h *Handler) SetProjectMembers(ctx context.Context, r api.SetProjectMembersRequestObject) (api.SetProjectMembersResponseObject, error) {
-	d, err := h.svc.SetMembers(ctx, r.Id, r.Body.EmployeeIds)
+	d, err := h.svc.SetMembers(ctx, r.Id, r.Body.EmployeeIds, r.Body.LeadIds)
 	if err != nil {
 		return nil, err
 	}
@@ -423,4 +428,21 @@ func (h *Handler) LogMyTodo(ctx context.Context, r api.LogMyTodoRequestObject) (
 		return nil, err
 	}
 	return api.LogMyTodo200JSONResponse(todoDTO(t)), nil
+}
+
+// SearchProjectCandidates implements api.StrictServerInterface.
+func (h *Handler) SearchProjectCandidates(ctx context.Context, r api.SearchProjectCandidatesRequestObject) (api.SearchProjectCandidatesResponseObject, error) {
+	q := ""
+	if r.Params.Q != nil {
+		q = *r.Params.Q
+	}
+	people, err := h.svc.Candidates(ctx, r.Id, q)
+	if err != nil {
+		return nil, err
+	}
+	out := api.SearchProjectCandidates200JSONResponse{Items: make([]api.ProjectMember, 0, len(people))}
+	for _, p := range people {
+		out.Items = append(out.Items, memberDTO(p))
+	}
+	return out, nil
 }

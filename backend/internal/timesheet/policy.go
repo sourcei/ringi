@@ -11,8 +11,27 @@ import (
 // roles.
 type Policy struct{}
 
-// CanManage allows HR and tenant admins to manage clients, projects, tasks
-// and members.
+// IsHR reports whether the caller manages every project.
+func (x Policy) IsHR(p authz.Principal) bool { return x.CanManage(p) == nil }
+
+// CanCreateProject allows HR, managers, and anyone who leads a project.
+func (x Policy) CanCreateProject(p authz.Principal, leadsAny bool) error {
+	if leadsAny || p.Has(authz.RoleManager) {
+		return nil
+	}
+	return x.CanManage(p)
+}
+
+// CanManageProject allows HR and the project's leads to change its details,
+// tasks and members.
+func (x Policy) CanManageProject(p authz.Principal, lead bool) error {
+	if lead {
+		return nil
+	}
+	return x.CanManage(p)
+}
+
+// CanManage allows HR and tenant admins to manage clients and every project.
 func (Policy) CanManage(p authz.Principal) error {
 	return p.RequireAny(authz.RoleHRAdmin, authz.RoleTenantAdmin)
 }

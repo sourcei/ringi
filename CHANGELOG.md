@@ -6,6 +6,31 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Projects** in the main menu: every project now has a board for planning
+  its work.
+  - Issues have a number such as PRT-42, a type (task, bug or story), a
+    priority, an assignee, a due date, an estimate, labels and a description.
+  - The **board** shows issues in columns. Drag an issue to move it, or focus
+    it and press Shift with an arrow key. Finished issues leave the board
+    after 14 days and stay in the list.
+  - The **list** searches and filters every issue, finished ones included.
+  - Project leads and HR rename, reorder, add and remove columns.
+- **Project leads** manage a project's details, members, tasks and columns.
+  Managers and leads can now create projects, and become the lead of those
+  they create. Before, only HR could.
+- Projects have a **key**, which starts their issue numbers. Existing projects
+  get one when the server upgrades.
+- **Track time in timesheets** can be turned off for a project that only needs
+  a board.
+
+### Fixed
+
+- `make migrate`, `make migrate-down` and `make migrate-status` use the
+  database in `.env` (in the project folder or `backend/`). They always used
+  the development default before.
+
 ## [1.3.1] - 2026-12-29
 
 Everyone can plan their day with to-dos, and log them straight to their

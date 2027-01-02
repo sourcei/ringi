@@ -322,6 +322,45 @@ type HolidayCalendar struct {
 	WeeklyOffDays []int16
 }
 
+type Issue struct {
+	ID              uuid.UUID
+	TenantID        uuid.UUID
+	ProjectID       uuid.UUID
+	Number          int32
+	Title           string
+	Description     *string
+	Type            string
+	Priority        string
+	ColumnID        uuid.UUID
+	Position        int64
+	AssigneeID      *uuid.UUID
+	ReporterID      *uuid.UUID
+	CreatedBy       uuid.UUID
+	DueDate         *civil.Date
+	EstimateMinutes *int32
+	Labels          []string
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	ClosedAt        *time.Time
+}
+
+type IssueColumn struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	ProjectID uuid.UUID
+	Name      string
+	Category  string
+	Position  int32
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type IssueCounter struct {
+	TenantID   uuid.UUID
+	ProjectID  uuid.UUID
+	LastNumber int32
+}
+
 type LeaveLedger struct {
 	ID             uuid.UUID
 	TenantID       uuid.UUID
@@ -466,6 +505,8 @@ type Project struct {
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	ArchivedAt    *time.Time
+	Key           string
+	TrackTime     bool
 }
 
 type ProjectMember struct {
@@ -473,6 +514,7 @@ type ProjectMember struct {
 	ProjectID  uuid.UUID
 	EmployeeID uuid.UUID
 	AddedAt    time.Time
+	Lead       bool
 }
 
 type ProjectTask struct {

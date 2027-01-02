@@ -37,6 +37,8 @@ var (
 	ErrNotPending    = problem.New(http.StatusConflict, "request_not_pending", "This request is no longer pending")
 	ErrClientArchive = problem.Validation(problem.FieldError{Field: "client_id", Code: "archived"})
 	ErrClientMissing = problem.Validation(problem.FieldError{Field: "client_id", Code: "not_found"})
+	ErrKeyTaken      = problem.Validation(problem.FieldError{Field: "key", Code: "taken"})
+	ErrLeadNotMember = problem.Validation(problem.FieldError{Field: "lead_ids", Code: "not_member"})
 )
 
 // Person is what timesheets need to know about an employee.
@@ -91,6 +93,11 @@ type Approvals interface {
 	InstanceFor(ctx context.Context, tx pgx.Tx, requestType string, subjectID uuid.UUID) (*uuid.UUID, error)
 }
 
+// Planner sets up a new project's board.
+type Planner interface {
+	ProjectCreated(ctx context.Context, tx pgx.Tx, projectID uuid.UUID) error
+}
+
 // Auditor records audit events.
 type Auditor interface {
 	Record(ctx context.Context, tx pgx.Tx, e audit.Event) error
@@ -104,6 +111,7 @@ type Service struct {
 	attendance Attendance
 	audit      Auditor
 	approvals  Approvals
+	planner    Planner
 	policy     Policy
 }
 
@@ -120,6 +128,9 @@ type Deps struct {
 func NewService(d Deps) *Service {
 	return &Service{db: d.DB, clock: d.Clock, people: d.People, attendance: d.Attendance, audit: d.Audit}
 }
+
+// SetPlanner wires the project planner. Call before serving.
+func (s *Service) SetPlanner(p Planner) { s.planner = p }
 
 // SetApprovals wires the approval engine.
 func (s *Service) SetApprovals(a Approvals) { s.approvals = a }
@@ -173,6 +184,8 @@ func mapErr(err error) error {
 	}
 	code, constraint := db.ConstraintError(err)
 	switch {
+	case code == "23505" && constraint == "projects_key_idx":
+		return ErrKeyTaken
 	case code == "23505" && strings.HasSuffix(constraint, "_name_idx"):
 		return ErrNameTaken
 	case code == "23503" && strings.Contains(constraint, "client_id"):

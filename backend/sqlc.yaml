@@ -143,3 +143,13 @@ sql:
         emit_empty_slices: true
         package: store
         out: internal/timesheet/store
+  - engine: postgresql
+    schema: migrations
+    queries: queries/planner
+    gen:
+      go:
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        emit_empty_slices: true
+        package: store
+        out: internal/planner/store
