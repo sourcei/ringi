@@ -46,7 +46,8 @@
     "more": "More",
     "closeMenu": "Close menu",
     "timesheets": "Timesheets",
-    "todos": "To-dos"
+    "todos": "To-dos",
+    "projects": "Projects"
   },
   "roles": {
     "employee": "Employee",
@@ -270,7 +271,12 @@
     "duplicate": "This task already has time on that day.",
     "day_over_24_hours": "A day can hold at most 24 hours.",
     "archived": "This has been archived.",
-    "order_mismatch": "The list changed in the meantime. Reload and try again."
+    "order_mismatch": "The list changed in the meantime. Reload and try again.",
+    "project_archived": "This project is archived and can no longer change.",
+    "column_not_empty": "Move the issues out of a column before removing it. Finished issues that left the board count too; find them in the list.",
+    "no_open_column": "Keep at least one column for open work.",
+    "no_done_column": "Keep at least one column for finished work.",
+    "not_member": "This person isn't on the project."
   },
   "common": {
     "save": "Save",
@@ -1145,7 +1151,7 @@
   },
   "projects": {
     "title": "Projects and clients",
-    "lede": "People log time against project tasks. Only project members see a project in their timesheet.",
+    "lede": "Each project has a board for its issues. People can also log time on its tasks when it tracks time.",
     "projects": "Projects",
     "clients": "Clients",
     "addProject": "Add project",
@@ -1176,7 +1182,18 @@
     "saveMembers": "Save members",
     "membersSaved": "Members saved.",
     "details": "Details",
-    "backToProjects": "Projects and clients"
+    "backToProjects": "Projects and clients",
+    "key": "Key",
+    "keyHint": "Starts every issue number, such as PRT-42.",
+    "keyHintNew": "Optional. Starts every issue number, such as PRT-42.",
+    "trackTime": "Track time in timesheets",
+    "yes": "Yes",
+    "no": "No",
+    "lead": "Lead",
+    "leads": "Project leads",
+    "leadsHint": "Leads manage the project's details, members, tasks and columns.",
+    "leadNamed": "{{name}} leads",
+    "peopleHint": "Shows up to 20 people. Search to find others."
   },
   "todos": {
     "title": "To-dos",
@@ -1235,5 +1252,74 @@
     "confirmDelete": "Delete this to-do?",
     "confirmDeleteLogged": "Delete this to-do? The time already logged stays in your timesheet.",
     "toTimesheet": "Go to my timesheet"
+  },
+  "planner": {
+    "title": "Projects",
+    "lede": "Plan work on a board: add issues, hand them out, and move them along until they're done.",
+    "newProject": "New project",
+    "noProjects": "You aren't on any project yet. A project lead or HR can add you.",
+    "noProjectsCreate": "No projects yet. Create one to get its board.",
+    "settings": "Project settings",
+    "newIssue": "New issue",
+    "views": "Views",
+    "board": "Board",
+    "list": "List",
+    "everyone": "Everyone",
+    "unassigned": "Unassigned",
+    "assignee": "Assignee",
+    "assignedTo": "Assigned to {{name}}",
+    "moveHint": "Drag issues to move them, or focus one and press Shift with an arrow key.",
+    "moved": "{{key}} moved to {{column}}, {{position}} of {{total}}",
+    "doneNote": "Finished issues leave the board after 14 days. Find them in the list.",
+    "add": "Add issue",
+    "addTo": "Add issue to {{column}}",
+    "issueTitle": "Title",
+    "type": {
+      "task": "Task",
+      "bug": "Bug",
+      "story": "Story"
+    },
+    "typeLabel": "Type",
+    "priority": {
+      "urgent": "Urgent",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "priorityLabel": "Priority",
+    "due": "Due {{date}}",
+    "overdue": "Overdue, {{date}}",
+    "dueDate": "Due date",
+    "search": "Search by title or key",
+    "column": "Column",
+    "any": "Any",
+    "label": "Label",
+    "openOnly": "Open issues only",
+    "noMatches": "No issues match.",
+    "issue": "Issue",
+    "estimate": "Estimate",
+    "estimateHint": "Optional, such as 1:30 or 4h.",
+    "badEstimate": "Enter hours such as 1:30, 4h or 45m.",
+    "labels": "Labels",
+    "labelsHint": "Optional. Separate them with commas.",
+    "reportedBy": "Reported by {{name}}, {{date}}",
+    "reportedOn": "Created {{date}}",
+    "createIssue": "Create issue",
+    "delete": "Delete issue",
+    "confirmDelete": "Delete {{key}} for good",
+    "columns": "Board columns",
+    "columnsHint": "Issues in a column for finished work count as done.",
+    "columnName": "Name",
+    "columnN": "column {{n}}",
+    "category": "For",
+    "categories": {
+      "todo": "Work to start",
+      "in_progress": "Work in progress",
+      "done": "Finished work"
+    },
+    "columnUp": "Move {{name}} up",
+    "columnDown": "Move {{name}} down",
+    "addColumn": "Add column",
+    "saveColumns": "Save columns"
   }
 }

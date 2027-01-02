@@ -31,6 +31,10 @@ import { SsoSettingsPage } from "./routes/admin/SsoSettingsPage";
 import { AttendanceReportPage, LeaveReportPage, ProjectHoursReportPage, UtilisationReportPage } from "./routes/reports/ReportsPage";
 import { TeamTimesheetsPage, TimesheetViewPage } from "./routes/timesheets/TeamTimesheetsPage";
 import { TimesheetPage } from "./routes/timesheets/TimesheetPage";
+import { BoardPage } from "./routes/planner/BoardPage";
+import { IssueListPage } from "./routes/planner/IssueListPage";
+import { IssuePage } from "./routes/planner/IssuePage";
+import { PlannerProjectsPage } from "./routes/planner/PlannerProjectsPage";
 import { TodosPage } from "./routes/todos/TodosPage";
 
 const HR = ["hr_admin", "tenant_admin"] as const;
@@ -56,6 +60,12 @@ export const routes: RouteObject[] = [
       { path: "reports/attendance", element: <RequireAuth roles={["manager", ...HR]}><AttendanceReportPage /></RequireAuth> },
       { path: "leave", element: <LeavePage /> },
       { path: "todos", element: <TodosPage /> },
+      { path: "projects", element: <PlannerProjectsPage /> },
+      { path: "projects/:id", element: <BoardPage /> },
+      { path: "projects/:id/list", element: <IssueListPage /> },
+      { path: "projects/:id/settings", element: <ProjectPage fromBoard /> },
+      { path: "projects/:id/issues/new", element: <IssuePage /> },
+      { path: "projects/:id/issues/:issueId", element: <IssuePage /> },
       { path: "timesheets", element: <TimesheetPage /> },
       { path: "timesheets/team", element: <RequireAuth roles={["manager", ...HR]}><TeamTimesheetsPage /></RequireAuth> },
       { path: "timesheets/:id", element: <TimesheetViewPage /> },

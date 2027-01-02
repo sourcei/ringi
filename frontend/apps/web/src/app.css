@@ -3447,3 +3447,274 @@
     align-items: stretch;
   }
 }
+
+/* ---- Projects: boards and issues -------------------------------------- */
+.project-list {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.project-list__link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--hx-line);
+  border-radius: var(--hx-radius-panel);
+  background: var(--hx-surface);
+  color: var(--hx-ink);
+  text-decoration: none;
+}
+.project-list__link:hover {
+  border-color: var(--hx-line-strong);
+}
+.project-list__name {
+  font-weight: 600;
+}
+.project-list__key,
+.issue-key {
+  color: var(--hx-moss);
+  font-size: var(--hx-text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.project-list__key {
+  min-width: 4rem;
+}
+.tabs + .board-bar {
+  margin-top: 0;
+}
+.board-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.5rem;
+}
+.board-bar .hx-field {
+  flex: 0 1 16rem;
+}
+.board-bar__hint {
+  flex: 1 1 18rem;
+  margin: 0;
+  font-size: var(--hx-text-xs);
+}
+/* Columns share the width, and scroll sideways once they would get too thin. */
+.board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(16rem, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+  overflow-x: auto;
+  padding: 2px 2px 1rem;
+  margin: -2px;
+}
+.board-col {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border-radius: var(--hx-radius-panel);
+  background: var(--hx-surface-2);
+  box-shadow: inset 0 0 0 1px var(--hx-line);
+}
+.board-col.is-over {
+  box-shadow: inset 0 0 0 2px var(--hx-line-strong);
+}
+.board-col__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.15rem 0.25rem;
+  font-size: var(--hx-text-sm);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.board-col__count,
+.board-col__note {
+  color: var(--hx-moss);
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
+.board-col__note {
+  margin: 0;
+  padding: 0 0.25rem;
+  font-size: var(--hx-text-xs);
+}
+.board-col__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.board-col__add {
+  justify-self: start;
+}
+.issue-card {
+  position: relative;
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.75rem;
+  border-radius: var(--hx-radius-control);
+  background: var(--hx-surface);
+  box-shadow: 0 0 0 1px var(--hx-line);
+}
+.issue-card[draggable="true"] {
+  cursor: grab;
+}
+.issue-card:hover {
+  box-shadow: 0 0 0 1px var(--hx-line-strong);
+}
+.issue-card.is-dragging {
+  opacity: 0.45;
+}
+/* Where the dragged issue will land. */
+.issue-card.is-before::before {
+  content: "";
+  position: absolute;
+  inset: calc(-0.25rem - 1.5px) 0 auto;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--hx-ink);
+}
+.issue-card__top,
+.issue-card__foot,
+.issue-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+}
+.issue-card__title {
+  color: var(--hx-ink);
+  font-weight: 550;
+  line-height: 1.35;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+/* The whole card opens the issue. */
+.issue-card__title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.issue-card__title:focus-visible {
+  outline: none;
+}
+.issue-card:has(.issue-card__title:focus-visible) {
+  outline: 2px solid var(--hx-ink);
+  outline-offset: 1px;
+}
+.issue-type,
+.issue-due {
+  color: var(--hx-moss);
+  font-size: var(--hx-text-xs);
+}
+.issue-due.is-late {
+  color: var(--hx-danger);
+  font-weight: 600;
+}
+.issue-label {
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--hx-line);
+  border-radius: 6px;
+  color: var(--hx-moss);
+  font-size: var(--hx-text-xs);
+  overflow-wrap: anywhere;
+}
+.issue-avatar {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-left: auto;
+  font-size: 0.6875rem;
+}
+.quick-add .hx-field {
+  margin-bottom: 0.5rem;
+}
+.quick-add__actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.issue-filters .hx-field__input {
+  width: 100%;
+  min-width: 0;
+}
+/* Dragging and arrow keys need a mouse or a keyboard. */
+@media (hover: none) {
+  .board-bar__hint {
+    display: none;
+  }
+}
+.issue-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0 1rem;
+}
+.issue__heading {
+  margin: 0 0 1.25rem;
+  font-size: var(--hx-text-lg);
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.issue__grid {
+  display: grid;
+  gap: 1.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.issue__actions .form__actions {
+  margin: 0;
+}
+.issue__side.panel {
+  margin: 0;
+}
+.issue__facts {
+  margin: 0;
+  font-size: var(--hx-text-xs);
+}
+@media (min-width: 72rem) {
+  .issue__grid {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    row-gap: 0;
+  }
+  .issue__side {
+    grid-area: 1 / 2 / span 2;
+  }
+}
+.columns-edit {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.columns-edit li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 14rem) auto;
+  gap: 0 1rem;
+  align-items: start;
+}
+.columns-edit__actions {
+  display: flex;
+  /* Level with the inputs, under the labels. */
+  margin-top: 1.9rem;
+}
+@media (max-width: 47.99rem) {
+  .columns-edit li {
+    grid-template-columns: 1fr;
+    margin-bottom: 1rem;
+  }
+  .columns-edit__actions {
+    margin-top: 0;
+  }
+}

@@ -33,6 +33,13 @@ const icons: Record<string, () => ReactNode> = {
       <path d="M4.5 6.5l1.5 1.5 3-3M4.5 12.5l1.5 1.5 3-3M4.5 18.5l1.5 1.5 3-3M12 7h8M12 13h8M12 19h5" />
     </Icon>
   ),
+  "/projects": () => (
+    <Icon>
+      <rect x="4" y="4" width="4.5" height="16" rx="1.5" />
+      <rect x="10" y="4" width="4.5" height="10" rx="1.5" />
+      <rect x="16" y="4" width="4.5" height="13" rx="1.5" />
+    </Icon>
+  ),
   "/timesheets": () => (
     <Icon>
       <rect x="4" y="4" width="16" height="16" rx="2.5" />

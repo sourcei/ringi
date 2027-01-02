@@ -1,6 +1,6 @@
 # Ringi
 
-**Open-source, multi-tenant HR system for employee and manager self-service, HR administration, leave, attendance, timesheets and to-dos.**
+**Open-source, multi-tenant HR system for employee and manager self-service, HR administration, leave, attendance, timesheets, to-dos and project boards.**
 
 One server can host a single company or many separate organisations, with each organisation's data isolated by PostgreSQL row-level security. Ringi runs as a single binary for small installs or as dedicated API, worker and web processes for scale.
 
@@ -38,6 +38,7 @@ One server can host a single company or many separate organisations, with each o
 - Leave balances and a full ledger of every credit and deduction
 - Attendance calendar with holidays highlighted
 - Weekly timesheets: hours per task and day, with notes, checked against attendance
+- Project boards: issues in columns, with assignees, priorities, due dates and labels
 - Personal to-dos for planning the day, with due dates, overdue flags and one-click logging to the timesheet
 - Contact details editable directly; legal name, bank details and government IDs changed through approval
 - In-app, email and web push notifications, with per-person preferences
@@ -75,6 +76,14 @@ One server can host a single company or many separate organisations, with each o
 - One timesheet a week per person, saved as a draft and sent to the manager for approval; withdraw to edit, resubmit after a rejection
 - Days where logged time and attendance disagree are flagged for the person and the approver (time on leave, holidays, weekly offs or absent days, more than attended, attended with nothing logged); flags warn but don't block
 - Utilisation report (billable against logged time, beside attended time) and project hours report against budget, both with CSV export
+
+### Projects and boards
+
+- Issues numbered per project (PRT-42), each a task, bug or story with a priority, assignee, due date, estimate, labels and description
+- A board with columns set per project; move issues by dragging or with the keyboard
+- A list of every issue with search and filters
+- Project leads manage details, members, tasks and columns; managers, leads and HR create projects
+- The same projects as in timesheets; time tracking can be turned off per project
 
 ### To-dos
 
@@ -121,8 +130,8 @@ One server can host a single company or many separate organisations, with each o
 
 | Role | Access |
 | --- | --- |
-| `employee` | Own profile, leave, attendance, timesheets, to-dos, requests and notifications |
-| `manager` | Everything an employee has, plus approvals and team views for direct and indirect reports |
+| `employee` | Own profile, leave, attendance, timesheets, to-dos, boards of their projects, requests and notifications |
+| `manager` | Everything an employee has, plus approvals and team views for direct and indirect reports, and creating projects |
 | `hr_admin` | Employees and their logins, organisation structure, leave and attendance setup, projects, workflows, reports |
 | `tenant_admin` | Everything HR admins have, plus assigning roles to logins |
 | `platform_admin` | Invites new organisations to the server |
@@ -418,6 +427,7 @@ The API is served under `/api/v1` and defined in [`backend/api/openapi.yaml`](ba
 | Attendance | `/attendance`, `/shift-types`, `/shift-assignments`, `/regularization-requests` |
 | Timesheets | `/clients`, `/projects`, `/project-tasks`, `/me/projects`, `/me/timesheets`, `/timesheets` |
 | To-dos | `/me/todos` |
+| Project boards | `/planner/projects`, `/projects/{id}/board`, `/projects/{id}/columns`, `/projects/{id}/issues`, `/issues` |
 | Approvals | `/inbox`, `/approvals`, `/approval-tasks`, `/workflow-definitions`, `/profile-change-requests` |
 | Team | `/team/today`, `/team/leave-calendar` |
 | Notifications | `/notifications`, `/push` |

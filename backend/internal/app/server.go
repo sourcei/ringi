@@ -28,6 +28,7 @@ import (
 	"github.com/sourcei/ringi/backend/internal/leave"
 	"github.com/sourcei/ringi/backend/internal/notify"
 	"github.com/sourcei/ringi/backend/internal/org"
+	"github.com/sourcei/ringi/backend/internal/planner"
 	"github.com/sourcei/ringi/backend/internal/platform/authz"
 	"github.com/sourcei/ringi/backend/internal/platform/buildinfo"
 	"github.com/sourcei/ringi/backend/internal/platform/clock"
@@ -78,6 +79,7 @@ type Services struct {
 	Attendance *attendance.Service
 	Reports    *report.Service
 	Timesheets *timesheet.Service
+	Planner    *planner.Service
 }
 
 // Aliases give each embedded module handler a distinct field name.
@@ -92,6 +94,7 @@ type (
 	attendAPI    = attendance.Handler
 	reportAPI    = report.Handler
 	timesheetAPI = timesheet.Handler
+	plannerAPI   = planner.Handler
 	tenantAPI    = tenant.Handler
 	aboutAPI     = about.Handler
 )
@@ -108,6 +111,7 @@ type server struct {
 	*attendAPI
 	*reportAPI
 	*timesheetAPI
+	*plannerAPI
 	*tenantAPI
 	*aboutAPI
 }
@@ -175,6 +179,8 @@ func NewServices(d Deps) (Services, error) {
 		People:     timesheetPeople{dir: employees.Directory(), org: orgSvc, tenants: tenantClock{tenants: tenants}},
 		Attendance: timesheetAttendance{att: attendanceSvc}, Audit: recorder})
 	timesheetSvc.SetApprovals(engine)
+	plannerSvc := planner.NewService(d.DB, d.Clock, plannerProjects{ts: timesheetSvc, dir: employees.Directory()}, recorder)
+	timesheetSvc.SetPlanner(plannerSvc)
 	engine.Register(workflow.RequestType{
 		Key: timesheet.RequestType, DefaultName: "Timesheets",
 		DefaultSteps: []workflow.Step{{Resolver: workflow.ResolverDirectManager}},
@@ -183,7 +189,7 @@ func NewServices(d Deps) (Services, error) {
 	reportSvc := report.NewService(d.DB, reportPeople{dir: employees.Directory(), org: orgSvc}, reportLeave{leave: leaveSvc}, reportAttendance{att: attendanceSvc})
 	reportSvc.SetTimesheets(reportTimesheets{ts: timesheetSvc})
 	return Services{Auth: authSvc, Tenants: tenants, Org: orgSvc, Employees: employees, Keyring: keyring, Notify: notifier, Workflow: engine,
-		Files: fileSvc, Leave: leaveSvc, Attendance: attendanceSvc, Reports: reportSvc, Timesheets: timesheetSvc,
+		Files: fileSvc, Leave: leaveSvc, Attendance: attendanceSvc, Reports: reportSvc, Timesheets: timesheetSvc, Planner: plannerSvc,
 		Appearance: tenant.NewAppearance(d.DB, d.Clock, recorder)}, nil
 }
 
@@ -207,6 +213,7 @@ func NewHandler(d Deps, svcs Services) (http.Handler, error) {
 		attendAPI:    attendance.NewHandler(svcs.Attendance),
 		reportAPI:    report.NewHandler(svcs.Reports),
 		timesheetAPI: timesheet.NewHandler(svcs.Timesheets),
+		plannerAPI:   planner.NewHandler(svcs.Planner),
 		tenantAPI:    tenant.NewHandler(svcs.Appearance),
 		aboutAPI:     about.NewHandler(buildinfo.Version, d.Config.SourceURL),
 	}, nil, api.StrictHTTPServerOptions{

@@ -38,6 +38,8 @@ tags:
     description: Shifts, rosters, check-ins, attendance days and corrections
   - name: timesheets
     description: Clients, projects, tasks and weekly timesheets
+  - name: planner
+    description: Project boards, columns and issues
   - name: todos
     description: Personal to-dos that can be logged to the timesheet
   - name: reports
@@ -2616,7 +2618,7 @@ paths:
     get:
       tags: [timesheets]
       operationId: listClients
-      summary: List clients (HR)
+      summary: List clients (anyone who can create projects)
       parameters:
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
@@ -2689,7 +2691,7 @@ paths:
     get:
       tags: [timesheets]
       operationId: listProjects
-      summary: List projects (HR)
+      summary: List projects (HR sees all, project leads those they lead)
       parameters:
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
@@ -2712,7 +2714,10 @@ paths:
     post:
       tags: [timesheets]
       operationId: createProject
-      summary: Create a project (HR)
+      summary: Create a project (HR, managers and project leads)
+      description: >
+        Managers and project leads join the new project as its lead. HR sets
+        projects up for others and is not added.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -2734,7 +2739,7 @@ paths:
     get:
       tags: [timesheets]
       operationId: getProject
-      summary: Get a project with its tasks and members (HR)
+      summary: Get a project with its tasks and members (HR and its leads)
       responses:
         '200':
           description: The project
@@ -2746,7 +2751,7 @@ paths:
     put:
       tags: [timesheets]
       operationId: updateProject
-      summary: Replace a project's details (HR)
+      summary: Replace a project's details (HR and its leads)
       requestBody:
         required: true
         content:
@@ -2763,7 +2768,7 @@ paths:
     delete:
       tags: [timesheets]
       operationId: archiveProject
-      summary: Archive a project (HR)
+      summary: Archive a project (HR and its leads)
       description: People can no longer log new time on it; logged time stays in timesheets and reports.
       responses:
         '204':
@@ -2776,7 +2781,7 @@ paths:
     put:
       tags: [timesheets]
       operationId: setProjectMembers
-      summary: Replace who can log time on a project (HR)
+      summary: Replace who is on a project (HR and its leads)
       requestBody:
         required: true
         content:
@@ -2796,7 +2801,7 @@ paths:
     post:
       tags: [timesheets]
       operationId: createProjectTask
-      summary: Add a task to a project (HR)
+      summary: Add a task to a project (HR and its leads)
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -2818,7 +2823,7 @@ paths:
     put:
       tags: [timesheets]
       operationId: updateProjectTask
-      summary: Rename a task or change whether it is billable (HR)
+      summary: Rename a task or change whether it is billable (HR and project leads)
       description: Billable applies to all time on the task, including time already logged.
       requestBody:
         required: true
@@ -2836,7 +2841,7 @@ paths:
     delete:
       tags: [timesheets]
       operationId: archiveProjectTask
-      summary: Archive a task (HR)
+      summary: Archive a task (HR and project leads)
       responses:
         '204':
           description: Archived
@@ -2949,6 +2954,213 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Timesheet'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /planner/projects:
+    get:
+      tags: [planner]
+      operationId: listPlannerProjects
+      summary: List the projects whose board the caller can open
+      description: HR sees every project; everyone else the projects they are on. Includes projects that don't track time.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/IncludeArchived'
+      responses:
+        '200':
+          description: A page of projects, by name
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PlannerProjectPage'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /projects/{id}/people:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [planner]
+      operationId: searchProjectCandidates
+      summary: Find people to add to a project (HR and its leads)
+      description: Active employees whose name or code contains the text, by name, at most 20.
+      parameters:
+        - name: q
+          in: query
+          schema: {type: string, maxLength: 100}
+      responses:
+        '200':
+          description: Matching people
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/ProjectMember'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /projects/{id}/board:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [planner]
+      operationId: getBoard
+      summary: A project's board (its members and HR)
+      description: Every open issue, and issues finished in the last 14 days, in column order.
+      responses:
+        '200':
+          description: The board
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Board'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /projects/{id}/columns:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [planner]
+      operationId: setBoardColumns
+      summary: Replace a board's columns, in order (HR and its leads)
+      description: >
+        Columns with an id are kept and renamed, those without are added, and
+        those left out are removed, which is refused while they hold issues.
+        At least one column must be for finished work and one for open work.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BoardColumnsInput'}
+      responses:
+        '200':
+          description: The board with its new columns
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Board'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /projects/{id}/issues:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [planner]
+      operationId: listIssues
+      summary: List a project's issues, newest first
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - name: q
+          in: query
+          description: Text in the title, or an issue number or key
+          schema: {type: string, maxLength: 200}
+        - name: column_id
+          in: query
+          schema: {type: string, format: uuid}
+        - name: assignee_id
+          in: query
+          schema: {type: string, format: uuid}
+        - name: type
+          in: query
+          schema: {$ref: '#/components/schemas/IssueType'}
+        - name: priority
+          in: query
+          schema: {$ref: '#/components/schemas/IssuePriority'}
+        - name: label
+          in: query
+          schema: {type: string, maxLength: 30}
+        - name: open_only
+          in: query
+          description: Leave out finished issues
+          schema: {type: boolean}
+      responses:
+        '200':
+          description: A page of issues
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/IssuePage'}
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [planner]
+      operationId: createIssue
+      summary: Create an issue (project members and HR)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/IssueInput'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Issue'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /issues/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [planner]
+      operationId: getIssue
+      summary: Get an issue
+      responses:
+        '200':
+          description: The issue
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Issue'}
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      tags: [planner]
+      operationId: updateIssue
+      summary: Replace an issue's details (project members and HR)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/IssueUpdate'}
+      responses:
+        '200':
+          description: Changed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Issue'}
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      tags: [planner]
+      operationId: deleteIssue
+      summary: Delete an issue (whoever created it, the project's leads and HR)
+      responses:
+        '204':
+          description: Deleted
+        default:
+          $ref: '#/components/responses/Problem'
+  /issues/{id}/move:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [planner]
+      operationId: moveIssue
+      summary: Move an issue to a column or a place in it
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/IssueMove'}
+      responses:
+        '200':
+          description: Moved
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Issue'}
         default:
           $ref: '#/components/responses/Problem'
   /me/todos:
@@ -5017,10 +5229,16 @@ components:
         name: {type: string, minLength: 1, maxLength: 200}
     Project:
       type: object
-      required: [id, name, archived, created_at, updated_at]
+      required: [id, name, key, track_time, archived, created_at, updated_at]
       properties:
         id: {type: string, format: uuid}
         name: {type: string}
+        key:
+          type: string
+          description: Prefix of the project's issue numbers, such as PRT in PRT-42
+        track_time:
+          type: boolean
+          description: Whether people can log time on it in timesheets
         code: {type: string}
         description: {type: string}
         client_id: {type: string, format: uuid}
@@ -5036,6 +5254,13 @@ components:
       additionalProperties: false
       properties:
         name: {type: string, minLength: 1, maxLength: 200}
+        key:
+          type: string
+          pattern: '^[A-Z][A-Z0-9]{1,9}$'
+          description: Unique in the organisation. Omit to derive one from the code or name, or to keep the current one.
+        track_time:
+          type: boolean
+          description: Omit for true on a new project, or to keep the current setting.
         code: {type: string, minLength: 1, maxLength: 30}
         description: {type: string, maxLength: 1000}
         client_id: {type: string, format: uuid}
@@ -5067,6 +5292,9 @@ components:
         employee_id: {type: string, format: uuid}
         employee_name: {type: string}
         employee_code: {type: string}
+        lead:
+          type: boolean
+          description: Whether they lead the project
     ProjectDetail:
       allOf:
         - $ref: '#/components/schemas/Project'
@@ -5089,6 +5317,12 @@ components:
           type: array
           maxItems: 1000
           uniqueItems: true
+          items: {type: string, format: uuid}
+        lead_ids:
+          type: array
+          maxItems: 1000
+          uniqueItems: true
+          description: Who leads the project; each must be in employee_ids. Omit to keep the current leads who stay.
           items: {type: string, format: uuid}
     MyProject:
       type: object
@@ -5201,6 +5435,159 @@ components:
         minutes: {type: integer, minimum: 1, maximum: 1440}
         week_start: {type: string, format: date}
         logged_at: {type: string, format: date-time}
+    IssueType:
+      type: string
+      enum: [task, bug, story]
+    IssuePriority:
+      type: string
+      enum: [low, medium, high, urgent]
+    ColumnCategory:
+      type: string
+      enum: [todo, in_progress, done]
+      description: What the column means, whatever it is called
+    PlannerProjectPage:
+      type: object
+      required: [items, can_create]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Project'}
+        next_cursor: {type: string}
+        can_create:
+          type: boolean
+          description: Whether the caller may create projects
+    BoardColumn:
+      type: object
+      required: [id, name, category]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        category: {$ref: '#/components/schemas/ColumnCategory'}
+    BoardColumnInput:
+      type: object
+      required: [name, category]
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string, minLength: 1, maxLength: 50}
+        category: {$ref: '#/components/schemas/ColumnCategory'}
+    BoardColumnsInput:
+      type: object
+      required: [columns]
+      additionalProperties: false
+      properties:
+        columns:
+          type: array
+          minItems: 2
+          maxItems: 12
+          items: {$ref: '#/components/schemas/BoardColumnInput'}
+    Board:
+      type: object
+      required: [project, columns, issues, members, can_manage]
+      properties:
+        project: {$ref: '#/components/schemas/Project'}
+        columns:
+          type: array
+          items: {$ref: '#/components/schemas/BoardColumn'}
+        issues:
+          type: array
+          description: In board order within each column, without descriptions
+          items: {$ref: '#/components/schemas/Issue'}
+        members:
+          type: array
+          items: {$ref: '#/components/schemas/ProjectMember'}
+        can_manage:
+          type: boolean
+          description: Whether the caller may change columns, members and settings
+    Issue:
+      type: object
+      required: [id, key, number, project_id, title, type, priority, column_id, labels, can_delete, created_at, updated_at]
+      properties:
+        id: {type: string, format: uuid}
+        key: {type: string, description: Such as PRT-42}
+        number: {type: integer}
+        project_id: {type: string, format: uuid}
+        title: {type: string}
+        description: {type: string, description: Markdown}
+        type: {$ref: '#/components/schemas/IssueType'}
+        priority: {$ref: '#/components/schemas/IssuePriority'}
+        column_id: {type: string, format: uuid}
+        assignee_id: {type: string, format: uuid}
+        assignee_name: {type: string}
+        reporter_id: {type: string, format: uuid}
+        reporter_name: {type: string}
+        due_date: {type: string, format: date}
+        estimate_minutes: {type: integer}
+        labels:
+          type: array
+          items: {type: string}
+        can_delete: {type: boolean}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        closed_at:
+          type: string
+          format: date-time
+          description: When it reached a column for finished work
+    IssuePage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Issue'}
+        next_cursor: {type: string}
+    IssueInput:
+      type: object
+      required: [title, type, priority]
+      additionalProperties: false
+      properties:
+        title: {type: string, minLength: 1, maxLength: 300}
+        description: {type: string, maxLength: 20000, description: Markdown}
+        type: {$ref: '#/components/schemas/IssueType'}
+        priority: {$ref: '#/components/schemas/IssuePriority'}
+        assignee_id:
+          type: string
+          format: uuid
+          description: Must be on the project
+        due_date: {type: string, format: date}
+        estimate_minutes: {type: integer, minimum: 1, maximum: 600000}
+        labels:
+          type: array
+          maxItems: 10
+          items: {type: string, minLength: 1, maxLength: 30}
+        column_id:
+          type: string
+          format: uuid
+          description: Omit for the first column
+    IssueUpdate:
+      type: object
+      required: [title, type, priority]
+      additionalProperties: false
+      properties:
+        title: {type: string, minLength: 1, maxLength: 300}
+        description: {type: string, maxLength: 20000, description: Markdown}
+        type: {$ref: '#/components/schemas/IssueType'}
+        priority: {$ref: '#/components/schemas/IssuePriority'}
+        assignee_id:
+          type: string
+          format: uuid
+          description: Must be on the project
+        due_date: {type: string, format: date}
+        estimate_minutes: {type: integer, minimum: 1, maximum: 600000}
+        labels:
+          type: array
+          maxItems: 10
+          items: {type: string, minLength: 1, maxLength: 30}
+    IssueMove:
+      type: object
+      required: [column_id]
+      additionalProperties: false
+      properties:
+        column_id: {type: string, format: uuid}
+        before_id:
+          type: string
+          format: uuid
+          description: The issue in that column to put it above; omit for the end
     Todo:
       type: object
       required: [id, title, day, status, logged_minutes, logs, created_at, updated_at]

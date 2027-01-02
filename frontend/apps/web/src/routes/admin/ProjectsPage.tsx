@@ -1,6 +1,6 @@
 import type { Schemas } from "@ringi/api-client";
 import { Alert, Button, CheckboxField, SelectField, Tag, TextAreaField, TextField } from "@ringi/ui";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
@@ -8,6 +8,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { api } from "../../api/client";
 import { fieldErrors, problemMessage } from "../../api/errors";
 import { idempotencyKey, unwrap } from "../../api/query";
+import { ColumnsEditor } from "../planner/ColumnsEditor";
 import { formatHours } from "../timesheets/format";
 
 type Project = Schemas["Project"];
@@ -102,12 +103,15 @@ function ProjectList() {
   );
 }
 
-function ProjectForm({ project, onDone }: { project?: Project; onDone: (p?: Project) => void }) {
+/** Creates a project, or edits one. onDone gets the project when it is new. */
+export function ProjectForm({ project, onDone }: { project?: Project; onDone: (p?: Project) => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const clients = useClients();
   const [v, setV] = useState({
     name: project?.name ?? "",
+    key: project?.key ?? "",
+    track_time: project?.track_time ?? true,
     code: project?.code ?? "",
     client_id: project?.client_id ?? "",
     description: project?.description ?? "",
@@ -118,6 +122,8 @@ function ProjectForm({ project, onDone }: { project?: Project; onDone: (p?: Proj
       const hours = Number(v.budget.replace(",", "."));
       const body = {
         name: v.name.trim(),
+        key: v.key.trim() || undefined,
+        track_time: v.track_time,
         code: v.code.trim() || undefined,
         client_id: v.client_id || undefined,
         description: v.description.trim() || undefined,
@@ -131,6 +137,7 @@ function ProjectForm({ project, onDone }: { project?: Project; onDone: (p?: Proj
     },
     onSuccess: (p) => {
       void qc.invalidateQueries({ queryKey: ["projects"] });
+      void qc.invalidateQueries({ queryKey: ["board", p.id] });
       qc.setQueryData(["project", p.id], p);
       onDone(project ? undefined : p);
     },
@@ -149,6 +156,14 @@ function ProjectForm({ project, onDone }: { project?: Project; onDone: (p?: Proj
     >
       <div className="form__grid">
         <TextField label={t("projects.name")} value={v.name} maxLength={200} onChange={(e) => setV({ ...v, name: e.target.value })} error={errs.name} />
+        <TextField
+          label={t("projects.key")}
+          hint={t(project ? "projects.keyHint" : "projects.keyHintNew")}
+          value={v.key}
+          maxLength={10}
+          onChange={(e) => setV({ ...v, key: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "") })}
+          error={errs.key}
+        />
         <TextField label={t("projects.code")} hint={t("projects.codeHint")} value={v.code} maxLength={30} onChange={(e) => setV({ ...v, code: e.target.value })} error={errs.code} />
         <SelectField
           label={t("projects.client")}
@@ -166,6 +181,7 @@ function ProjectForm({ project, onDone }: { project?: Project; onDone: (p?: Proj
           error={errs.budget_minutes}
         />
       </div>
+      <CheckboxField label={t("projects.trackTime")} checked={v.track_time} onChange={(e) => setV({ ...v, track_time: e.target.checked })} />
       <TextAreaField label={t("projects.description")} value={v.description} maxLength={1000} onChange={(e) => setV({ ...v, description: e.target.value })} error={errs.description} />
       {save.isError && !Object.keys(errs).length && <Alert tone="error">{problemMessage(t, save.error)}</Alert>}
       <div className="form__actions">
@@ -271,8 +287,11 @@ function ClientList() {
   );
 }
 
-/** One project: details, tasks and members. */
-export function ProjectPage() {
+/**
+ * One project's settings: details, tasks, members and columns. HR opens it
+ * from the admin console, leads from the project's board.
+ */
+export function ProjectPage({ fromBoard = false }: { fromBoard?: boolean }) {
   const { t } = useTranslation();
   const { id = "" } = useParams();
   const qc = useQueryClient();
@@ -283,14 +302,14 @@ export function ProjectPage() {
     mutationFn: () => unwrap(api.DELETE("/projects/{id}", { params: { path: { id } } })),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["projects"] });
-      navigate("/admin/projects");
+      navigate(fromBoard ? "/projects" : "/admin/projects");
     },
   });
   const p = project.data;
   return (
     <section aria-labelledby="project-title">
       <p className="breadcrumb">
-        <Link to="/admin/projects">{t("projects.backToProjects")}</Link>
+        {fromBoard ? <Link to={`/projects/${id}`}>{p?.name ?? t("planner.board")}</Link> : <Link to="/admin/projects">{t("projects.backToProjects")}</Link>}
       </p>
       {project.isError && <Alert tone="error">{problemMessage(t, project.error)}</Alert>}
       {project.isPending && <p role="status">{t("app.loading")}</p>}
@@ -316,6 +335,10 @@ export function ProjectPage() {
             <ProjectForm project={p} onDone={() => setEditing(false)} />
           ) : (
             <dl className="ts-project-facts">
+              <dt>{t("projects.key")}</dt>
+              <dd>{p.key}</dd>
+              <dt>{t("projects.trackTime")}</dt>
+              <dd>{t(p.track_time ? "projects.yes" : "projects.no")}</dd>
               {p.code && (
                 <>
                   <dt>{t("projects.code")}</dt>
@@ -338,8 +361,9 @@ export function ProjectPage() {
               )}
             </dl>
           )}
-          <Tasks projectId={p.id} tasks={p.tasks} readOnly={p.archived} />
+          {p.track_time && <Tasks projectId={p.id} tasks={p.tasks} readOnly={p.archived} />}
           <Members projectId={p.id} members={p.members} readOnly={p.archived} />
+          {!p.archived && <ColumnsEditor projectId={p.id} />}
         </>
       )}
     </section>
@@ -432,33 +456,50 @@ function Tasks({ projectId, tasks, readOnly }: { projectId: string; tasks: Task[
 function Members({ projectId, members, readOnly }: { projectId: string; members: Schemas["ProjectMember"][]; readOnly: boolean }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const people = useQuery({
-    queryKey: ["employees", "picker"],
-    queryFn: () => unwrap(api.GET("/employees", { params: { query: { limit: 200, status: "active" } } })),
-    enabled: !readOnly,
-  });
-  const [chosen, setChosen] = useState<Set<string>>(() => new Set(members.map((m) => m.employee_id)));
   const [filter, setFilter] = useState("");
+  const people = useQuery({
+    queryKey: ["project-people", projectId, filter.trim()],
+    queryFn: () => unwrap(api.GET("/projects/{id}/people", { params: { path: { id: projectId }, query: { q: filter.trim() || undefined } } })),
+    enabled: !readOnly,
+    placeholderData: keepPreviousData,
+  });
+  const [chosen, setChosen] = useState<Map<string, string>>(() => new Map(members.map((m) => [m.employee_id, m.employee_name])));
+  const [leads, setLeads] = useState<Set<string>>(() => new Set(members.filter((m) => m.lead).map((m) => m.employee_id)));
   const save = useMutation({
-    mutationFn: () => unwrap(api.PUT("/projects/{id}/members", { params: { path: { id: projectId } }, body: { employee_ids: [...chosen] } })),
-    onSuccess: (p) => qc.setQueryData(["project", projectId], p),
+    mutationFn: () => unwrap(api.PUT("/projects/{id}/members", { params: { path: { id: projectId } }, body: { employee_ids: [...chosen.keys()], lead_ids: [...leads] } })),
+    onSuccess: (p) => {
+      qc.setQueryData(["project", projectId], p);
+      void qc.invalidateQueries({ queryKey: ["board", projectId] });
+    },
   });
   const original = new Set(members.map((m) => m.employee_id));
-  const dirty = chosen.size !== original.size || [...chosen].some((id) => !original.has(id));
-  // People who left stay listed while they are still members.
-  const everyone = new Map<string, string>(members.map((m) => [m.employee_id, m.employee_name]));
-  for (const p of people.data?.items ?? []) everyone.set(p.id, p.full_name);
+  const originalLeads = new Set(members.filter((m) => m.lead).map((m) => m.employee_id));
+  const differs = (a: Set<string>, b: Set<string>) => a.size !== b.size || [...a].some((id) => !b.has(id));
+  const dirty = differs(new Set(chosen.keys()), original) || differs(leads, originalLeads);
+  // Members and people just chosen stay listed, whatever the search finds.
+  const everyone = new Map<string, string>([...members.map((m) => [m.employee_id, m.employee_name] as const), ...chosen]);
+  for (const p of people.data?.items ?? []) everyone.set(p.employee_id, p.employee_name);
   const visible = [...everyone.entries()]
     .filter(([, name]) => name.toLowerCase().includes(filter.trim().toLowerCase()))
     .sort((a, b) => a[1].localeCompare(b[1]));
-  const toggle = (id: string, on: boolean) => {
+  const toggleLead = (id: string, on: boolean) => {
     save.reset();
-    setChosen((cur) => {
+    setLeads((cur) => {
       const next = new Set(cur);
       if (on) next.add(id);
       else next.delete(id);
       return next;
     });
+  };
+  const toggle = (id: string, name: string, on: boolean) => {
+    save.reset();
+    setChosen((cur) => {
+      const next = new Map(cur);
+      if (on) next.set(id, name);
+      else next.delete(id);
+      return next;
+    });
+    if (!on) toggleLead(id, false);
   };
   return (
     <section aria-labelledby="members-title" className="panel">
@@ -468,7 +509,9 @@ function Members({ projectId, members, readOnly }: { projectId: string; members:
       {readOnly ? (
         <ul className="ts-member-list">
           {members.map((m) => (
-            <li key={m.employee_id}>{m.employee_name}</li>
+            <li key={m.employee_id}>
+              {m.employee_name} {m.lead && <Tag>{t("projects.lead")}</Tag>}
+            </li>
           ))}
         </ul>
       ) : (
@@ -485,10 +528,24 @@ function Members({ projectId, members, readOnly }: { projectId: string; members:
             <TextField label={t("people.search")} value={filter} onChange={(e) => setFilter(e.target.value)} />
             <div className="people-pick__list">
               {visible.map(([pid, name]) => (
-                <CheckboxField key={pid} label={name} checked={chosen.has(pid)} onChange={(e) => toggle(pid, e.target.checked)} />
+                <CheckboxField key={pid} label={name} checked={chosen.has(pid)} onChange={(e) => toggle(pid, name, e.target.checked)} />
               ))}
             </div>
+            <p className="muted">{t("projects.peopleHint")}</p>
           </fieldset>
+          {chosen.size > 0 && (
+            <fieldset className="form__section people-pick">
+              <legend>{t("projects.leads")}</legend>
+              <p className="muted">{t("projects.leadsHint")}</p>
+              <div className="people-pick__list">
+                {[...chosen]
+                  .sort((a, b) => a[1].localeCompare(b[1]))
+                  .map(([pid, name]) => (
+                    <CheckboxField key={pid} label={t("projects.leadNamed", { name })} checked={leads.has(pid)} onChange={(e) => toggleLead(pid, e.target.checked)} />
+                  ))}
+              </div>
+            </fieldset>
+          )}
           {save.isError && <Alert tone="error">{problemMessage(t, save.error)}</Alert>}
           {save.isSuccess && !dirty && <Alert tone="success">{t("projects.membersSaved")}</Alert>}
           <Button type="submit" busy={save.isPending} disabled={!dirty}>
